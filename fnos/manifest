@@ -1,0 +1,13 @@
+appname=varmail
+version=1.1.0
+display_name=MoorMail
+display_name_en=MoorMail
+desc=私有部署的多账号邮件聚合客户端，Go + SQLite 单文件，数据自持
+author=local
+arch=x86_64
+type=app
+service_port=8080
+protocol=http
+start_cmd=cmd/start
+stop_cmd=cmd/stop
+status_cmd=cmd/status

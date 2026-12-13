@@ -1,0 +1,16 @@
+# MoorMail Caddy 反向代理示例（自动 HTTPS）
+mail.example.com {
+    encode gzip
+    @sse path /api/events
+    reverse_proxy @sse 127.0.0.1:8080 {
+        flush_interval -1
+    }
+    reverse_proxy 127.0.0.1:8080
+}
+
+# 子路径（配合后端 BASE_PATH=/mail）：
+# example.com {
+#     handle /mail* {
+#         reverse_proxy 127.0.0.1:8080
+#     }
+# }

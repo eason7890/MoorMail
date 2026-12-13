@@ -1,0 +1,20 @@
+#!/bin/bash
+# 停止服务：先 TERM 触发优雅退出，轮询等待进程退出（最多 12 秒），确认后再删 PID 文件。
+APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PIDF="$APP_ROOT/app/varmail.pid"
+if [ -f "$PIDF" ]; then
+  PID="$(cat "$PIDF")"
+  kill "$PID" 2>/dev/null || true
+  i=0
+  while kill -0 "$PID" 2>/dev/null; do
+    i=$((i + 1))
+    if [ "$i" -ge 12 ]; then
+      echo "[varmail] 进程 $PID 未在 12 秒内退出，强制结束"
+      kill -9 "$PID" 2>/dev/null || true
+      break
+    fi
+    sleep 1
+  done
+  rm -f "$PIDF"
+fi
+echo "[varmail] 已停止"

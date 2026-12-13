@@ -1,0 +1,34 @@
+# 产品截图含真实邮箱/发票/个人信息，禁止入库（仅保留本地）
+docs/screens/
+
+# 运行数据与凭据（切勿上传）
+data/
+*.db
+*.db-shm
+*.db-wal
+data/.secret
+LOGIN.txt
+cj3
+
+# 编译产物 / 二进制
+varmail
+varmail-arm64
+varmail-*.fpk
+*.fpk
+/bin/
+/dist/
+/.build/
+/fnos/build/app/
+/fnos/build/*.fpk
+
+# 构建/临时目录
+_smoke/
+_smoke2/
+_smoke3/
+*.log
+
+# 依赖与 IDE
+node_modules/
+.idea/
+.vscode/
+.DS_Store

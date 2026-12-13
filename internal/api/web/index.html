@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MoorMail</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23059669'/%3E%3Ctext x='16' y='23' font-size='19' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#059669" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<!-- 登录 -->
+<div id="login-screen" class="login-screen">
+  <form id="login-form" class="login-card">
+    <div class="brand-big">
+      <span class="logo">M</span>
+      <div>
+        <h1>MoorMail</h1>
+        <p>私有部署 · 多账号聚合 · 数据自持</p>
+      </div>
+    </div>
+    <label>用户名<input id="login-user" value="admin" autocomplete="username" /></label>
+      <label>密码<input id="login-pass" type="password" autocomplete="current-password" /></label>
+    <button type="submit" class="btn primary block">登录</button>
+    <div id="login-err" class="err"></div>
+  </form>
+</div>
+
+<!-- 主界面 -->
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="logo">M</span><span class="brand-name">MoorMail</span>
+    </div>
+    <button id="compose-btn" class="btn primary compose"><span>✎ 写邮件</span><kbd class="compose-kbd">C</kbd></button>
+    <div class="agg-nav">
+      <button data-scope="inbox" class="agg-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 13h4l2 2h4l2-2h4"/></svg></span><span class="lbl">所有收件箱</span></button>
+      <button data-scope="unread" class="agg-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/><circle cx="18.5" cy="6" r="2.2" fill="currentColor" stroke="none"/></svg></span><span class="lbl">所有未读</span></button>
+      <button data-scope="starred" class="agg-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .5-4.6 4 1.4 5.9L12 16.9 6.6 19l1.4-5.9-4.6-4 6-.5z"/></svg></span><span class="lbl">星标邮件</span></button>
+    </div>
+    <div id="account-tree" class="account-tree"></div>
+    <nav class="side-nav">
+      <button data-view="contacts"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 7a3 3 0 0 1 0 6"/><path d="M17 14a5 5 0 0 1 4 5"/></svg></span><span class="lbl">通讯录</span></button>
+      <button id="attach-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12l6-6a3 3 0 0 1 4 4l-8 8a4 4 0 0 1-6-6l7-7"/></svg></span><span class="lbl">附件中心</span></button>
+      <button id="settings-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span><span class="lbl">设置</span></button>
+      <button id="theme-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></span><span class="lbl">主题</span></button>
+      <button id="logout-btn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="lbl">退出登录</span></button>
+    </nav>
+  </aside>
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+  <section class="list-pane">
+    <div class="list-head">
+      <div class="list-head-row1">
+        <button id="menu-btn" class="only-mobile" title="菜单">☰</button>
+        <div class="list-title" id="list-title">收件箱</div>
+        <div class="list-actions">
+          <button id="refresh-btn" class="lh-btn lh-icon" title="刷新同步" aria-label="刷新同步">↻</button>
+          <button id="readall-btn" class="lh-btn" title="全部标为已读">全部已读</button>
+          <button id="unread-only-btn" class="lh-btn lh-toggle" title="仅看未读">仅未读</button>
+        </div>
+      </div>
+      <div class="list-head-row2">
+        <div class="search-wrap">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="search-input" placeholder="跨账号搜索邮件…" />
+        </div>
+      </div>
+      <div id="sync-status" class="sync-status hidden"></div>
+    </div>
+    <div id="batch-bar" class="batch-bar hidden">
+      <label class="batch-all"><input type="checkbox" id="batch-all" /> 全选</label>
+      <span id="batch-count" class="hint">已选 0</span>
+      <div class="batch-actions">
+        <button data-batch="read" class="btn small">标为已读</button>
+        <button data-batch="unread" class="btn small">未读</button>
+        <button data-batch="star" class="btn small">星标</button>
+        <select id="batch-move" class="batch-move"><option value="">移动到…</option></select>
+        <button data-batch="move" class="btn small">移动</button>
+        <button data-batch="label" class="btn small">打标签</button>
+        <button data-batch="delete" class="btn small danger">删除</button>
+        <button id="batch-clear" class="btn small">取消</button>
+      </div>
+    </div>
+    <div id="msg-list" class="msg-list"></div>
+    <div id="list-more" class="list-more hidden"><button class="btn small">加载更多</button></div>
+  </section>
+
+  <section class="read-pane">
+    <div id="read-empty" class="read-empty">
+      <svg class="empty-mail-ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="11" width="36" height="26" rx="3.5"/>
+        <path d="M7 13l17 13 17-13"/>
+      </svg>
+      <div class="empty-title">选择一封邮件开始阅读</div>
+      <div class="empty-keys"><kbd>C</kbd> 写邮件 <span class="sep">·</span> <kbd>/</kbd> 搜索 <span class="sep">·</span> <kbd>J</kbd>/<kbd>K</kbd> 切换</div>
+    </div>
+    <div id="read-view" class="read-view hidden">
+      <div class="read-head">
+        <button id="back-btn" class="only-mobile" title="返回">←</button>
+        <div class="rh-top">
+          <h2 id="read-subject"></h2>
+          <div id="read-actions" class="read-actions"></div>
+        </div>
+        <div id="read-meta" class="read-meta"></div>
+      </div>
+      <div id="read-attach" class="read-attach"></div>
+      <div id="read-thread" class="read-thread"></div>
+      <div id="read-note" class="read-note"></div>
+      <div id="read-calendar" class="cal-card hidden"></div>
+      <div id="ai-analysis" class="ai-card hidden"></div>
+      <div id="read-body" class="read-body"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 添加邮箱 -->
+<div id="account-modal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="modal-head"><h3 id="account-modal-title">添加邮箱</h3><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <form id="account-form">
+      <div class="grid2">
+        <label>邮箱类型
+          <select id="acc-preset"></select>
+        </label>
+        <label>显示名称
+          <input id="acc-name" placeholder="如：工作邮箱" />
+        </label>
+        <label>邮箱地址
+          <input id="acc-email" placeholder="you@example.com" />
+        </label>
+        <label>登录用户名
+          <input id="acc-user" placeholder="留空默认同邮箱地址" />
+        </label>
+      </div>
+      <div id="acc-basic-fields" class="grid2">
+        <label>密码 / 授权码
+          <input id="acc-pass" type="password" placeholder="第三方客户端授权码" />
+        </label>
+        <div class="hint">QQ/163 等需使用「授权码」而非登录密码；Gmail/Outlook 需应用专用密码或 OAuth 授权。</div>
+      </div>
+      <div id="acc-oauth" class="oauth-box hidden">
+        <p>该服务商已停用基础认证，请使用 Microsoft 账号授权登录。</p>
+        <button id="oauth-start" class="btn primary">使用 Microsoft 账号授权登录</button>
+        <div id="oauth-status" class="oauth-status"></div>
+      </div>
+      <details class="adv">
+        <summary>高级：服务器参数（预设自动填充）</summary>
+        <div class="grid2">
+          <label>IMAP 服务器<input id="acc-imap-host" /></label>
+          <label>IMAP 端口<input id="acc-imap-port" type="number" /></label>
+          <label>SMTP 服务器<input id="acc-smtp-host" /></label>
+          <label>SMTP 端口<input id="acc-smtp-port" type="number" /></label>
+          <label class="inline"><input id="acc-imap-ssl" type="checkbox" checked /> IMAP SSL</label>
+          <label class="inline"><input id="acc-smtp-ssl" type="checkbox" checked /> SMTP SSL</label>
+          <label class="proxy-field">代理（可选，海外邮箱用）<input id="acc-proxy" placeholder="socks5://127.0.0.1:1080 或 http://127.0.0.1:7890" /></label>
+        </div>
+        <div class="hint">留空=用全局 OUTBOUND_PROXY；填 direct=强制直连；此账号走代理不影响其它账号。</div>
+      </details>
+      <div class="swatches">
+        <span>主题色</span>
+        <div id="acc-colors" class="swatch-row"></div>
+      </div>
+      <div id="acc-err" class="err"></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>取消</button>
+      <span id="acc-test-msg" class="err" style="margin-right:auto;min-width:0"></span>
+      <button id="acc-test" class="btn">测试连接</button>
+      <button id="acc-save" class="btn primary">保存并同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- 写邮件 -->
+<div id="compose-modal" class="modal hidden">
+  <div class="modal-card wide compose-card">
+    <div class="modal-head">
+      <h3>写邮件</h3>
+      <div class="compose-head-actions">
+        <button id="cmp-max" class="head-icon-btn" title="最大化 / 还原" type="button">⛶</button>
+        <button class="x" data-close title="关闭">×</button>
+      </div>
+    </div>
+    <div id="cmp-restore-banner" class="compose-banner hidden">
+      <span>检测到上次未发送的内容</span>
+      <button id="cmp-restore" class="btn small" type="button">恢复</button>
+      <button id="cmp-discard" class="btn small" type="button">丢弃</button>
+    </div>
+    <div class="modal-body compose-body">
+      <div class="compose-top">
+        <label class="grow">发件账号<select id="cmp-account"></select></label>
+        <label class="opt"><input type="checkbox" id="cmp-sig-toggle" checked /> 附带账号签名</label>
+        <span id="cmp-sig-preview" class="sig-preview hidden"></span>
+      </div>
+      <div class="tpl-row"><label style="flex:1;margin:0">套用模板<select id="cmp-template"></select></label><button type="button" id="cmp-use-template" class="btn small">插入</button></div>
+
+      <div class="chip-field-row">
+        <span class="chip-label">收件人</span>
+        <div class="chip-wrap" id="wrap-to">
+          <div class="chips" id="chips-to"></div>
+          <input class="chip-input" id="input-to" placeholder="输入邮箱，回车确认" autocomplete="off" />
+          <button type="button" class="chip-addrbook btn small" data-field="to" title="通讯录">👥</button>
+        </div>
+        <input type="hidden" id="cmp-to" />
+        <div class="ac-dropdown hidden" id="ac-to"></div>
+      </div>
+      <div class="chip-field-row">
+        <span class="chip-label">抄送</span>
+        <div class="chip-wrap" id="wrap-cc">
+          <div class="chips" id="chips-cc"></div>
+          <input class="chip-input" id="input-cc" placeholder="可选" autocomplete="off" />
+          <button type="button" class="chip-addrbook btn small" data-field="cc" title="通讯录">👥</button>
+        </div>
+        <input type="hidden" id="cmp-cc" />
+        <div class="ac-dropdown hidden" id="ac-cc"></div>
+      </div>
+      <div id="cmp-bcc-row" class="chip-field-row hidden">
+        <span class="chip-label">密送</span>
+        <div class="chip-wrap" id="wrap-bcc">
+          <div class="chips" id="chips-bcc"></div>
+          <input class="chip-input" id="input-bcc" placeholder="可选" autocomplete="off" />
+          <button type="button" class="chip-addrbook btn small" data-field="bcc" title="通讯录">👥</button>
+        </div>
+        <input type="hidden" id="cmp-bcc" />
+        <div class="ac-dropdown hidden" id="ac-bcc"></div>
+      </div>
+
+      <div class="compose-subject-row">
+        <label class="grow">主题<input id="cmp-subject" /></label>
+        <button type="button" id="cmp-bcc-toggle" class="btn small" title="展开密送">＋ 密送</button>
+        <label class="opt"><input type="checkbox" id="cmp-readreceipt" /> 已读回执</label>
+        <label class="opt"><input type="checkbox" id="cmp-priority" /> 重要/紧急</label>
+      </div>
+
+      <div class="editor-toolbar" id="cmp-toolbar">
+        <span class="tb-group">
+          <button type="button" data-cmd="undo" title="撤销">↶</button>
+          <button type="button" data-cmd="redo" title="重做">↷</button>
+        </span>
+        <span class="tb-group">
+          <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
+          <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>
+          <button type="button" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+        </span>
+        <span class="tb-group">
+          <select id="cmp-size" title="字号"><option value="2">小</option><option value="3" selected>正文</option><option value="5">副标题</option><option value="6">大标题</option></select>
+          <label class="tb-color" title="文字颜色">A<input type="color" id="cmp-color" value="#1f2933" /></label>
+          <label class="tb-color" title="背景高亮">▨<input type="color" id="cmp-hilite" value="#fff59d" /></label>
+        </span>
+        <span class="tb-group">
+          <button type="button" data-cmd="insertUnorderedList" title="无序列表">•</button>
+          <button type="button" data-cmd="insertOrderedList" title="有序列表">1.</button>
+          <button type="button" data-cmd="justifyLeft" title="左对齐">⯇</button>
+          <button type="button" data-cmd="justifyCenter" title="居中">≡</button>
+          <button type="button" data-cmd="justifyRight" title="右对齐">⯈</button>
+          <button type="button" data-cmd="formatBlock" data-arg="blockquote" title="引用">❝</button>
+        </span>
+        <span class="tb-group">
+          <button type="button" id="cmp-link" title="插入链接">🔗</button>
+          <button type="button" id="cmp-table" title="插入表格">▦</button>
+          <button type="button" id="cmp-img" title="插入图片">🖼</button>
+          <button type="button" data-cmd="removeFormat" title="清除格式">清除</button>
+        </span>
+      </div>
+      <div id="cmp-body" class="rich-editor" contenteditable="true" spellcheck="false"></div>
+      <input type="file" id="cmp-files" accept="image/*,*/*" multiple class="hidden" />
+      <input type="file" id="cmp-img-file" accept="image/*" class="hidden" />
+      <div class="attach-bar">
+        <button type="button" id="cmp-add-attach" class="btn small">＋ 添加附件</button>
+        <span id="cmp-attach-summary" class="hint">未添加附件</span>
+      </div>
+      <div id="cmp-attach-list" class="attach-list"></div>
+      <div id="cmp-drop-hint" class="drop-hint hidden">松开以添加附件</div>
+      <div id="cmp-err" class="err"></div>
+    </div>
+    <div id="cmp-schedule-panel" class="schedule-panel hidden">
+      <div class="sp-title">定时发送</div>
+      <div class="sp-quick"><button type="button" data-min="60">1 小时后</button><button type="button" data-min="tomorrow">明天 09:00</button><button type="button" data-min="nextmon">下周一 09:00</button></div>
+      <input type="datetime-local" id="cmp-schedule-at" />
+      <div class="sp-actions"><button type="button" class="btn small" id="cmp-schedule-cancel">取消</button><button type="button" class="btn primary small" id="cmp-schedule-ok">确定</button></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>取消</button>
+      <button id="cmp-draft" class="btn">存草稿</button>
+      <button id="cmp-schedule" class="btn">定时发送</button>
+      <button id="cmp-send" class="btn primary">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通讯录 -->
+<div id="contacts-modal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="modal-head"><h3>通讯录</h3><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="contact-add grid2">
+        <label>姓名<input id="ct-name" /></label>
+        <label>邮箱<input id="ct-email" /></label>
+        <label>电话<input id="ct-phone" /></label>
+        <label>公司<input id="ct-org" /></label>
+      </div>
+      <div class="st-actions"><button id="ct-add" class="btn small">添加联系人</button><button id="ct-import" class="btn small">导入 CSV / vCard</button><button id="ct-export" class="btn small">导出 CSV</button><input type="file" id="ct-import-file" accept=".csv,.vcf,text/csv,text/vcard" class="hidden" /></div>
+      <div id="ct-list" class="ct-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="settings-modal" class="modal hidden">
+  <div class="modal-card settings-card">
+    <div class="modal-head"><h3>设置中心</h3><button class="x" data-close>×</button></div>
+    <div class="settings-body">
+      <nav class="settings-tabs">
+        <button class="st-tab active" data-tab="accounts">👤 邮箱与签名</button>
+        <button class="st-tab" data-tab="automation">🧰 规则 / 模板 / 草稿</button>
+        <button class="st-tab" data-tab="appearance">🎨 外观与阅读</button>
+        <button class="st-tab" data-tab="network">🌐 网络与翻译</button>
+        <button class="st-tab" data-tab="notify">🤖 AI 与通知</button>
+        <button class="st-tab" data-tab="security">🔒 账号安全</button>
+        <button class="st-tab" data-tab="maintenance">🗄 数据与维护</button>
+      </nav>
+      <div class="settings-content">
+        <section class="st-panel" data-tab-panel="accounts">
+          <h4>已绑定邮箱</h4>
+          <div id="settings-accounts" class="ct-list"></div>
+          <div class="st-actions"><button id="settings-add-account" class="btn small primary">＋ 添加邮箱</button></div>
+          <h4>账号签名（写信自动附带）</h4>
+          <label>账号<select id="sig-account"></select></label>
+          <textarea id="sig-text" rows="3" placeholder="例如：—— 张三 · 某某公司 · 电话 138..."></textarea>
+          <button id="sig-save" class="btn small">保存签名</button>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="automation">
+          <h4>邮件规则（自动分拣：标签/星标/已读/移动/删除）</h4>
+          <div class="grid2">
+            <label>适用账号<select id="rule-account"></select></label>
+            <label>规则名<input id="rule-name" placeholder="如：重要客户" /></label>
+            <label>匹配字段<select id="rule-field"><option value="from">发件人</option><option value="subject">主题</option><option value="to">收件人</option><option value="body">正文</option></select></label>
+            <label>匹配方式<select id="rule-op"><option value="contains">包含</option><option value="equals">等于</option><option value="startswith">开头是</option></select></label>
+            <label>匹配值<input id="rule-value" placeholder="如 boss@corp.com" /></label>
+            <label>动作<select id="rule-action"><option value="label">打标签</option><option value="star">星标</option><option value="read">标记已读</option><option value="move">移动到文件夹</option><option value="delete">删除</option></select></label>
+            <label>动作参数<input id="rule-arg" placeholder="标签名 / 文件夹路径" /></label>
+          </div>
+          <button id="rule-add" class="btn small">添加规则</button>
+          <div id="rule-list" class="ct-list"></div>
+          <h4>邮件模板</h4>
+          <div class="grid2"><label>模板名<input id="tpl-name" /></label><label>主题<input id="tpl-subject" /></label></div>
+          <label>正文<textarea id="tpl-body" rows="3"></textarea></label>
+          <button id="tpl-add" class="btn small">保存模板</button>
+          <div id="tpl-list" class="ct-list"></div>
+          <h4>草稿 / 定时发送</h4>
+          <div id="draft-list" class="ct-list"></div>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="appearance">
+          <h4>主题</h4>
+          <div class="theme-row"><button class="btn small" data-theme-set="light">☀ 浅色</button><button class="btn small" data-theme-set="dark">🌙 深色</button></div>
+          <h4>阅读偏好</h4>
+          <label class="inline"><input type="checkbox" id="pref-html-dark" /> 暗色模式下自动适配 HTML 邮件背景</label>
+          <label class="inline"><input type="checkbox" id="pref-block-remote" /> 拦截远程图片（隐私保护，默认关闭）</label>
+          <div class="hint">关闭时邮件内的远程图片会自动加载；开启后默认拦截，单封邮件仍可点「显示图片」临时放行。</div>
+          <h4>快捷键</h4>
+          <div class="help-grid">
+            <div><kbd>j</kbd> / <kbd>k</kbd><span>下一封 / 上一封</span></div>
+            <div><kbd>r</kbd><span>回复</span></div>
+            <div><kbd>a</kbd><span>回复全部</span></div>
+            <div><kbd>f</kbd><span>转发</span></div>
+            <div><kbd>s</kbd><span>星标</span></div>
+            <div><kbd>e</kbd><span>归档</span></div>
+            <div><kbd>u</kbd><span>标为未读</span></div>
+            <div><kbd>Delete</kbd><span>删除</span></div>
+            <div><kbd>/</kbd><span>搜索</span></div>
+            <div><kbd>c</kbd><span>写邮件</span></div>
+            <div><kbd>?</kbd><span>本帮助</span></div>
+            <div><kbd>Esc</kbd><span>关闭 / 返回</span></div>
+          </div>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="network">
+          <h4>出站代理（IMAP / SMTP / OAuth）</h4>
+          <label>全局代理<input id="set-proxy" placeholder="留空=直连；如 socks5://127.0.0.1:1080 或 http://127.0.0.1:7890" /></label>
+          <div class="hint">留空=直连；填 direct 强制直连；账号级代理仍可单独覆盖。</div>
+
+          <h4>邮件翻译</h4>
+          <label>翻译引擎<select id="set-translate-provider">
+            <option value="google">Google（免费接口，默认）</option>
+            <option value="mymemory">MyMemory</option>
+            <option value="libre">LibreTranslate（自建）</option>
+            <option value="deepl">DeepL</option>
+            <option value="aa1">aa1 免费有道代理（中英）</option>
+            <option value="disabled">禁用翻译</option>
+          </select></label>
+          <div class="grid2">
+            <label>Libre 服务地址<input id="set-translate-url" placeholder="http://127.0.0.1:5000" /></label>
+            <label>API Key<input id="set-translate-key" type="password" placeholder="Libre/DeepL 的 Key（可选）" /></label>
+          </div>
+          <label>翻译专用代理<input id="set-translate-proxy" placeholder="留空则复用上面的全局代理" /></label>
+          <div class="st-actions"><button id="set-translate-test" class="btn small" type="button">测试翻译</button><span id="set-translate-test-msg" class="hint"></span></div>
+
+          <h4>同步与存储</h4>
+          <div class="grid2">
+            <label>后台同步间隔（秒）<input id="set-sync-interval" type="number" min="0" /></label>
+            <label>首次抓取条数（0=全部）<input id="set-fetch-limit" type="number" min="0" /></label>
+            <label>列表分页大小<input id="set-page-size" type="number" min="1" max="500" /></label>
+            <label>自动备份保留份数<input id="set-backup-keep" type="number" min="1" /></label>
+          </div>
+          <label class="inline"><input type="checkbox" id="set-allow-private" /> 允许连接内网/局域网邮件服务器（自建邮局；关闭可防 SSRF）</label>
+
+          <div class="st-actions"><button id="set-save" class="btn primary small" type="button">保存设置</button><span id="set-msg" class="err"></span></div>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="notify">
+          <h4>通知总开关与过滤</h4>
+          <label class="inline"><input type="checkbox" id="notify-enabled" /> 启用邮件通知</label>
+          <div class="hint">仅对「收件箱」且 30 分钟内的新邮件推送；验证码与重要邮件可穿透免打扰。</div>
+          <label>生效账号（不选=全部账号）</label>
+          <div id="notify-accounts" class="acc-pick"></div>
+          <div class="grid2">
+            <label class="inline"><input type="checkbox" id="quiet-enabled" /> 启用免打扰时段</label>
+            <label class="inline"><input type="checkbox" id="otp-bypass-quiet" /> 验证码穿透免打扰</label>
+            <label>开始时间<input id="quiet-start" placeholder="23:00" /></label>
+            <label>结束时间<input id="quiet-end" placeholder="07:00" /></label>
+          </div>
+
+          <h4>AI 完整分析</h4>
+          <label class="inline"><input type="checkbox" id="ai-enabled" /> 启用 AI 分析（关闭则用本地规则降级）</label>
+          <div class="grid2">
+            <label>Base URL<input id="ai-base-url" placeholder="https://api.openai.com/v1" /></label>
+            <label>API Key<input id="ai-api-key" type="password" placeholder="sk-...（回显掩码，留空不修改）" /></label>
+            <label>模型名<input id="ai-model" placeholder="gpt-4o-mini / deepseek-chat" /></label>
+            <label>最大分析字符数<input id="ai-max-chars" type="number" min="1000" max="50000" value="12000" /></label>
+            <label>超时秒数<input id="ai-timeout-sec" type="number" min="1" max="300" value="20" /></label>
+            <label class="inline"><input type="checkbox" id="ai-strip-quotes" /> 剥离历史回复引用（省 Token）</label>
+            <label class="inline"><input type="checkbox" id="ai-use-proxy" /> AI 请求走全局代理</label>
+          </div>
+          <label>自定义提示词<textarea id="ai-custom-prompt" rows="3" placeholder="可空；默认要求返回 JSON"></textarea></label>
+          <div class="st-actions"><button id="notify-test-ai" class="btn small" type="button">测试 AI</button><span id="notify-test-ai-msg" class="hint"></span></div>
+
+          <h4>分类通知策略</h4>
+          <div class="grid2">
+            <label>常规邮件<select id="normal-mode">
+              <option value="summary">AI 摘要</option><option value="full">正文全文（截断2000字）</option><option value="title_only">仅标题</option><option value="none">不通知</option>
+            </select></label>
+            <label>验证码邮件<select id="otp-mode">
+              <option value="code_only">仅验证码</option><option value="code_and_summary">验证码+摘要</option><option value="none">不通知</option>
+            </select></label>
+            <label>垃圾/推广邮件<select id="promo-mode">
+              <option value="none">不通知</option><option value="brief">极简通知</option>
+            </select></label>
+          </div>
+
+          <h4>企业微信</h4>
+          <label class="inline"><input type="checkbox" id="wecom-enabled" /> 启用企业微信通知</label>
+          <label>发送模式<select id="wecom-mode"><option value="webhook">Webhook 机器人</option><option value="app">自建应用（CorpID/Secret）</option></select></label>
+          <div id="wecom-webhook-row">
+            <label>Webhook 地址<input id="wecom-webhook" type="password" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...（留空不修改）" /></label>
+          </div>
+          <div id="wecom-app-rows" class="grid2">
+            <label>CorpID<input id="wecom-corp-id" /></label>
+            <label>AgentID<input id="wecom-agent-id" /></label>
+            <label>Secret<input id="wecom-secret" type="password" placeholder="留空不修改" /></label>
+            <label>接收人<input id="wecom-to-user" placeholder="@all" /></label>
+          </div>
+          <div class="st-actions"><button id="notify-test-wecom" class="btn small" type="button">发送企微测试</button><span id="notify-test-wecom-msg" class="hint"></span></div>
+
+          <h4>Telegram</h4>
+          <label class="inline"><input type="checkbox" id="tg-enabled" /> 启用 Telegram 通知</label>
+          <div class="grid2">
+            <label>Bot Token<input id="tg-bot-token" type="password" placeholder="123456:ABC...（留空不修改）" /></label>
+            <label>Chat ID<input id="tg-chat-id" placeholder="-100... 或 @channel" /></label>
+            <label>API 反代地址<input id="tg-api-base" placeholder="https://api.telegram.org" /></label>
+            <label class="inline"><input type="checkbox" id="tg-use-proxy" /> 使用全局代理访问</label>
+          </div>
+          <div class="st-actions"><button id="notify-test-tg" class="btn small" type="button">发送 TG 测试</button><span id="notify-test-tg-msg" class="hint"></span></div>
+
+          <div class="st-actions"><button id="notify-save" class="btn primary small" type="button">保存设置</button><span id="notify-save-msg" class="err"></span></div>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="security">
+          <h4>修改登录密码</h4>
+          <form id="pw-form">
+            <label>当前密码<input id="pw-old" type="password" autocomplete="current-password" /></label>
+            <label>新密码<input id="pw-new" type="password" autocomplete="new-password" /></label>
+            <label>确认新密码<input id="pw-new2" type="password" autocomplete="new-password" /></label>
+            <button id="pw-submit" class="btn small primary" type="submit">保存新密码</button>
+          </form>
+          <h4>两步验证 (TOTP)</h4>
+          <div id="twofa-status" class="hint">加载中…</div>
+          <div id="twofa-setup" class="hidden">
+            <div class="hint" id="twofa-secret" style="white-space:pre-wrap;word-break:break-all"></div>
+            <label>认证器 6 位验证码<input id="twofa-code" placeholder="000000" /></label>
+            <button id="twofa-enable-confirm" class="btn small">确认启用</button>
+          </div>
+          <div id="twofa-disable-box" class="hidden">
+            <label>当前动态验证码<input id="twofa-disable-code" placeholder="000000" /></label>
+            <button id="twofa-disable-confirm" class="btn small">确认关闭</button>
+          </div>
+          <div class="st-actions">
+            <button id="twofa-enable" class="btn small">启用两步验证</button>
+            <button id="twofa-disable" class="btn small">关闭两步验证</button>
+          </div>
+        </section>
+        <section class="st-panel hidden" data-tab-panel="maintenance">
+          <div class="setting-card">
+            <h4>导出账号 mbox</h4>
+            <div class="form-row">
+              <span class="form-label">账号</span>
+              <select id="mbox-account"></select>
+              <button id="mbox-export" class="btn small">导出下载</button>
+            </div>
+          </div>
+          <div class="setting-card">
+            <h4>导入邮件 (.eml / .mbox)</h4>
+            <div class="form-row">
+              <span class="form-label">目标账号</span>
+              <select id="imp-account"></select>
+            </div>
+            <div class="form-row file-row">
+              <input id="imp-file" type="file" accept=".eml,.mbox" />
+              <button id="imp-btn" class="btn primary small">开始导入</button>
+            </div>
+          </div>
+          <div class="setting-card">
+            <h4>数据库备份</h4>
+            <div class="form-row">
+              <button id="backup-btn" class="btn small">下载数据库备份</button>
+              <span class="form-desc">生成并下载当前 SQLite 的一致快照，便于迁移/备份</span>
+            </div>
+          </div>
+          <div class="setting-card">
+            <h4>从备份恢复</h4>
+            <div class="form-row file-row">
+              <input id="restore-file" type="file" accept=".db,.sqlite,application/octet-stream" />
+            </div>
+            <div class="form-row">
+              <button id="restore-btn" class="btn small">上传并恢复</button>
+              <span class="form-desc">⚠ 将覆盖当前全部数据（账号/邮件/设置），恢复前会自动备份当前库</span>
+            </div>
+          </div>
+          <div class="setting-card">
+            <h4>存储清理</h4>
+            <div class="form-row">
+              <button id="gc-btn" class="btn small">清理无用附件</button>
+              <span class="form-desc">清理未被任何邮件引用的孤立附件，释放磁盘空间</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="attach-modal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="modal-head"><h3>附件中心</h3><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="tpl-row">
+        <label style="flex:1;margin:0">类型
+          <select id="att-type">
+            <option value="">全部类型</option>
+            <option value="image/">图片</option>
+            <option value="application/pdf">PDF</option>
+            <option value="application/">文档 / 其它</option>
+            <option value="audio/">音频</option>
+            <option value="video/">视频</option>
+          </select>
+        </label>
+        <label style="flex:1;margin:0">文件名<input id="att-q" placeholder="按文件名搜索" /></label>
+        <button id="att-search" class="btn small">筛选</button>
+        <button id="att-zip" class="btn small primary">打包下载所选</button>
+      </div>
+      <div id="att-list" class="ct-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="help-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h3>快捷键</h3><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="help-grid">
+        <div><kbd>j</kbd> / <kbd>k</kbd><span>下一封 / 上一封</span></div>
+        <div><kbd>r</kbd><span>回复</span></div>
+        <div><kbd>a</kbd><span>回复全部</span></div>
+        <div><kbd>f</kbd><span>转发</span></div>
+        <div><kbd>s</kbd><span>星标</span></div>
+        <div><kbd>e</kbd><span>归档</span></div>
+        <div><kbd>u</kbd><span>标为未读</span></div>
+        <div><kbd>Delete</kbd><span>删除</span></div>
+        <div><kbd>/</kbd><span>搜索</span></div>
+        <div><kbd>c</kbd><span>写邮件</span></div>
+        <div><kbd>?</kbd><span>本帮助</span></div>
+        <div><kbd>Esc</kbd><span>关闭 / 返回</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+services:
+  varmail:
+    build: .
+    image: varmail:local
+    container_name: varmail
+    restart: unless-stopped
+    # 本机以宿主用户 UID/GID 运行，直接复用 ./data 权限（无需 chown 到 10001）。
+    user: "1000:1000"
+    ports:
+      - "8080:8080"
+    environment:
+      # 首次启动用它创建管理员；登录后请在页面「修改密码」
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: change-me-please
+      # 主密钥：留空=自动读取 /data/.secret（沿用现有加密数据，切勿随意更换）。
+      # 若显式指定，必须与历史加密所用主密钥一致，否则旧账号密码将无法解密。
+      MAILHUB_SECRET: ""
+      # 微软 OAuth2 应用 Client ID（Outlook 必须，其它邮箱可留空）
+      MS_CLIENT_ID: ""
+      MS_TENANT: common
+      # 后台同步间隔（秒）
+      SYNC_INTERVAL: "300"
+      # 每个文件夹首次同步抓取的邮件条数
+      FETCH_LIMIT: "0"   # 0 = 不限制（全量拉取）
+      TZ: Asia/Shanghai
+      MEM_LIMIT_MB: "90"
+      # 自动备份保留份数（每日一次）
+      BACKUP_KEEP: "7"
+      # 邮件翻译：google(默认) | mymemory | libre(自建更隐私) | deepl | 空=禁用
+      TRANSLATE_PROVIDER: "google"
+      # 翻译走代理（Google 需外网）：按需填写，例如 http://127.0.0.1:7890
+      TRANSLATE_PROXY: ""
+      # 自建 LibreTranslate：TRANSLATE_URL: "http://libretranslate:5000"（可配 TRANSLATE_KEY）
+      BASE_PATH: ""
+    volumes:
+      # 挂载宿主机目录前请先执行：chown -R 10001:10001 ./data
+      # （容器内以 UID 10001 非 root 运行）；或改用命名卷避免权限问题。
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/varmail", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

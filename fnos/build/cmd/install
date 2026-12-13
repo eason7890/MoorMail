@@ -1,0 +1,7 @@
+#!/bin/bash
+# 安装初始化：创建数据目录
+set -e
+APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+mkdir -p "$APP_ROOT/app/data"
+chmod 700 "$APP_ROOT/app/data" 2>/dev/null || true
+echo "[varmail] 安装完成，数据目录: $APP_ROOT/app/data"
