@@ -37,6 +37,16 @@
 
 ---
 
+## 下载 / 安装
+
+- **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.1.0_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
+- **Docker**：`docker compose up -d --build`（见 `docker-compose.yml`）。
+- **单文件二进制**：`make build` 生成 `varmail`，`MAILHUB_DATA=./data ./varmail` 运行。
+
+默认监听 `:8080`；首次启动用 `ADMIN_USER` / `ADMIN_PASSWORD` 创建管理员，登录后请尽快改密。
+
+---
+
 ## v1.1 完善清单（本轮新增）
 - **安全/高可用**：CSP 等安全响应头、登录防爆破限流、**优雅退出**、`/api/health`、`/api/backup`、**每日自动 DB 备份(保留7份)**、访问日志。
 - **会话持久化**：登录状态入库，重启不掉线。
@@ -223,3 +233,7 @@ MAILHUB_DATA=./data ADMIN_PASSWORD=你的密码 ./varmail
 ---
 
 MIT 风格的内部自用实现，随意改。核心目标只有一个：**邮箱这东西，攥在自己手里。**
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。
