@@ -1166,8 +1166,13 @@ function openAccountModal(editAcc) {
     $("acc-imap-ssl").checked = !!editAcc.imapSSL;
     $("acc-smtp-ssl").checked = !!editAcc.smtpSSL;
     const isOAuth = editAcc.authType === "oauth2";
+    const isCF = editAcc.authType === "cf_temp";
     $("acc-oauth").classList.toggle("hidden", !isOAuth);
-    $("acc-basic-fields").classList.toggle("hidden", isOAuth);
+    $("acc-basic-fields").classList.toggle("hidden", isOAuth || isCF);
+    $("acc-cftemp").classList.toggle("hidden", !isCF);
+    const advEl = document.querySelector("#account-modal .adv");
+    if (advEl) advEl.classList.toggle("hidden", isCF);
+    if (isCF) { $("acc-cf-base").value = editAcc.imapHost || ""; $("acc-cf-cred").value = ""; }
     if (isOAuth) $("oauth-status").innerHTML = '<div style="color:var(--muted)">OAuth 账号：如需更换授权请重新走「使用 Microsoft 账号授权登录」</div>';
   } else {
     $("acc-preset").value = state.presets.length ? state.presets[0].id : "";
@@ -1187,24 +1192,27 @@ function buildAccountBody() {
   const id = $("acc-preset").value;
   const p = state.presets.find((x) => x.id === id) || {};
   const editAcc = state.editingAccountId ? state.accounts.find((a) => a.id === state.editingAccountId) : null;
-  const isOAuth = !!p.oauth || (editAcc && editAcc.authType === "oauth2");
+  const isCFTemp = id === "cftemp" || (editAcc && editAcc.authType === "cf_temp");
+  const isOAuth = !isCFTemp && (!!p.oauth || (editAcc && editAcc.authType === "oauth2"));
   const body = {
     name: $("acc-name").value.trim(),
     email: $("acc-email").value.trim(),
-    provider: id,
+    provider: isCFTemp ? "cftemp" : id,
     username: $("acc-user").value.trim(),
-    authType: isOAuth ? "oauth2" : "basic",
+    authType: isCFTemp ? "cf_temp" : (isOAuth ? "oauth2" : "basic"),
     color: state.pickedColor,
-    imapHost: $("acc-imap-host").value.trim(),
-    imapPort: Number($("acc-imap-port").value) || 993,
-    imapSSL: $("acc-imap-ssl").checked,
-    smtpHost: $("acc-smtp-host").value.trim(),
-    smtpPort: Number($("acc-smtp-port").value) || 465,
-    smtpSSL: $("acc-smtp-ssl").checked,
+    imapHost: isCFTemp ? $("acc-cf-base").value.trim() : $("acc-imap-host").value.trim(),
+    imapPort: isCFTemp ? 0 : (Number($("acc-imap-port").value) || 993),
+    imapSSL: isCFTemp ? false : $("acc-imap-ssl").checked,
+    smtpHost: isCFTemp ? "" : $("acc-smtp-host").value.trim(),
+    smtpPort: isCFTemp ? 0 : (Number($("acc-smtp-port").value) || 465),
+    smtpSSL: isCFTemp ? false : $("acc-smtp-ssl").checked,
     proxy: $("acc-proxy").value.trim(),
   };
   if (state.editingAccountId) body.accountId = state.editingAccountId;
-  if (isOAuth) {
+  if (isCFTemp) {
+    body.pass = $("acc-cf-cred").value;
+  } else if (isOAuth) {
     if (state.oauth) { body.accessToken = state.oauth.accessToken; body.refreshToken = state.oauth.refreshToken; body.expiresIn = state.oauth.expiresIn; }
   } else {
     body.pass = $("acc-pass").value;
@@ -1254,9 +1262,13 @@ function onPresetChange() {
       $("acc-smtp-ssl").checked = true;
     }
   }
-  const isOAuth = !!p.oauth;
+  const isCF = id === "cftemp";
+  const isOAuth = !isCF && !!p.oauth;
   $("acc-oauth").classList.toggle("hidden", !isOAuth);
-  $("acc-basic-fields").classList.toggle("hidden", isOAuth);
+  $("acc-basic-fields").classList.toggle("hidden", isOAuth || isCF);
+  $("acc-cftemp").classList.toggle("hidden", !isCF);
+  const advEl = document.querySelector("#account-modal .adv");
+  if (advEl) advEl.classList.toggle("hidden", isCF);
   state.oauth = null;
 }
 
@@ -1427,6 +1439,7 @@ function bindSettingsOnce() {
   $("pref-html-dark").onchange = () => { state.htmlDark = $("pref-html-dark").checked; localStorage.setItem("prefHtmlDark", state.htmlDark ? "1" : "0"); if (state._curMessage) renderBody(state._curMessage); };
   $("pref-block-remote").onchange = () => { state.blockRemote = $("pref-block-remote").checked; localStorage.setItem("moormail-block-remote", state.blockRemote ? "1" : "0"); if (state._curMessage) renderBody(state._curMessage); };
   $("pw-form").addEventListener("submit", submitPassword);
+  if ($("uname-form")) $("uname-form").addEventListener("submit", submitUsername);
   const setSave = $("set-save"); if (setSave) setSave.onclick = saveNetworkSettings;
   const setTest = $("set-translate-test"); if (setTest) setTest.onclick = testTranslate;
   const nsave = $("notify-save"); if (nsave) nsave.onclick = saveNotifySettings;
@@ -1641,6 +1654,19 @@ async function submitPassword(e) {
     await api("/api/change-pass", { method: "POST", body: JSON.stringify({ old: o, new: n }) });
     toast("密码已更新");
     $("pw-old").value = ""; $("pw-new").value = ""; $("pw-new2").value = "";
+  } catch (e) { toast(e.message, true); }
+}
+async function submitUsername(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const p = $("uname-pass").value, n = $("uname-new").value.trim();
+  if (!p || !n) { toast("请填写当前密码与新用户名", true); return; }
+  if (n.length < 2 || n.length > 32) { toast("用户名需 2-32 个字符", true); return; }
+  try {
+    const r = await api("/api/change-username", { method: "POST", body: JSON.stringify({ username: n, pass: p }) });
+    toast("用户名已更新为 " + (r.username || n));
+    $("uname-pass").value = ""; $("uname-new").value = "";
+    if (typeof state !== "undefined" && state) state.username = r.username || n;
+    const lu = $("login-user"); if (lu) lu.value = r.username || n;
   } catch (e) { toast(e.message, true); }
 }
 let _twofaSecret = "";

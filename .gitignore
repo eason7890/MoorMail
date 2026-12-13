@@ -19,6 +19,7 @@ varmail-arm64
 varmail-*.fpk
 *.fpk
 /bin/
+/imapdiag
 /dist/
 /.build/
 /fnos/build/

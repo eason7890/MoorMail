@@ -141,6 +141,11 @@
         </label>
         <div class="hint">QQ/163 等需使用「授权码」而非登录密码；Gmail/Outlook 需应用专用密码或 OAuth 授权。</div>
       </div>
+      <div id="acc-cftemp" class="grid2 hidden">
+        <label>API 地址<input id="acc-cf-base" placeholder="https://mail.example.com" /></label>
+        <label>邮箱地址凭证（JWT）<input id="acc-cf-cred" type="password" placeholder="后台“邮箱地址凭证”，留空表示不修改" /></label>
+        <div class="hint">Cloudflare Temp Email 走 HTTP API 收信，仅收信、不支持发信/IMAP。</div>
+      </div>
       <div id="acc-oauth" class="oauth-box hidden">
         <p>该服务商已停用基础认证，请使用 Microsoft 账号授权登录。</p>
         <button id="oauth-start" class="btn primary">使用 Microsoft 账号授权登录</button>
@@ -482,6 +487,12 @@
             <label>新密码<input id="pw-new" type="password" autocomplete="new-password" /></label>
             <label>确认新密码<input id="pw-new2" type="password" autocomplete="new-password" /></label>
             <button id="pw-submit" class="btn small primary" type="submit">保存新密码</button>
+          </form>
+          <h4>修改用户名</h4>
+          <form id="uname-form">
+            <label>当前密码<input id="uname-pass" type="password" autocomplete="current-password" /></label>
+            <label>新用户名<input id="uname-new" placeholder="2-32 个字符，不含空格 / @ :" /></label>
+            <button id="uname-submit" class="btn small primary" type="submit">保存用户名</button>
           </form>
           <h4>两步验证 (TOTP)</h4>
           <div id="twofa-status" class="hint">加载中…</div>

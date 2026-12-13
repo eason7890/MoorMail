@@ -57,7 +57,15 @@ func parseHeader(raw []byte) *store.Message {
 
 // ImportRaw 解析一封原始报文（.eml 单封）并入库（含原文归档、附件、会话归并）。
 func ImportRaw(st *store.Store, acc *store.Account, folderID int64, uid uint32, raw []byte, emlDir, attachDir string) (int64, error) {
+	return ImportRawWithID(st, acc, folderID, uid, raw, "", emlDir, attachDir)
+}
+
+// ImportRawWithID 同 ImportRaw，但可指定 Message-ID（用于缺少 Header Message-ID 的 HTTP 邮件去重）。
+func ImportRawWithID(st *store.Store, acc *store.Account, folderID int64, uid uint32, raw []byte, midOverride, emlDir, attachDir string) (int64, error) {
 	m := parseHeader(raw)
+	if midOverride != "" {
+		m.MessageID = midOverride
+	}
 	m.AccountID = acc.ID
 	m.FolderID = folderID
 	m.UID = uid

@@ -1,6 +1,6 @@
 # MoorMail
 
-> v1.1 完善版：富文本写信、回复全部/转发/删除/未读、列表头像与悬停快捷、时间分组、全部已读、同步进度、安全响应头、登录限流、优雅退出、DB 一键备份。
+> v1.2 完善版：富文本写信、回复全部/转发/删除/未读、列表头像与悬停快捷、时间分组、全部已读、同步进度、安全响应头、登录限流、优雅退出、DB 一键备份。
 
 
 一个**纯 Web、单二进制、数据完全自持**的多账号邮件聚合客户端。参照主流桌面邮箱客户端的产品形态从零重写：Go + SQLite 原生运行，通过 IMAP/SMTP 直连各家邮箱，浏览器里统一收发、搜索、管理。所有邮件与凭据都留在你自己的机器上。
@@ -39,7 +39,7 @@
 
 ## 下载 / 安装
 
-- **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.1.0_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
+- **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.2.1_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
 - **Docker**：`docker compose up -d --build`（见 `docker-compose.yml`）。
 - **单文件二进制**：`make build` 生成 `moormail`，`MOORMAIL_DATA=./data ./moormail` 运行。
 
@@ -47,7 +47,7 @@
 
 ---
 
-## v1.1 完善清单（本轮新增）
+## v1.2 完善清单（本轮新增）
 - **安全/高可用**：CSP 等安全响应头、登录防爆破限流、**优雅退出**、`/api/health`、`/api/backup`、**每日自动 DB 备份(保留7份)**、访问日志。
 - **会话持久化**：登录状态入库，重启不掉线。
 - **写信**：富文本编辑器（加粗/斜体/下划线/列表/链接）、发送 HTML+纯文本、模板、签名、草稿再编辑、联系人自动补全、遗漏附件提醒、延迟撤回、定时发送。
@@ -142,7 +142,7 @@ MOORMAIL_DATA=./data ADMIN_PASSWORD=你的密码 ./moormail
 ```bash
 # 需要本机具备 Go 与 python3
 ./fnos/build-fpk.sh
-# 生成 moormail_1.1.0_x86_64.fpk，在 fnOS 应用中心手动安装
+# 生成 moormail_1.2.1_x86_64.fpk，在 fnOS 应用中心手动安装
 ```
 
 > fnOS 官方新版本可能要求用 `fnpack` 打包：`fnos/build-fpk.sh` 已经生成标准 `build/` 目录（manifest、cmd、app），可直接交给 `fnpack pack`。manifest 字段以你当前 fnOS SDK 文档为准，可自行微调。

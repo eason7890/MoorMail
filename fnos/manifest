@@ -1,5 +1,5 @@
 appname=moormail
-version=1.1.0
+version=1.2.1
 display_name=MoorMail
 display_name_en=MoorMail
 desc=私有部署的多账号邮件聚合客户端，Go + SQLite 单文件，数据自持

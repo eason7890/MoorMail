@@ -59,6 +59,19 @@ func main() {
 	}
 	defer st.Close()
 
+	// 管理员密码重置：moormail -reset-admin（密码取自 ADMIN_PASSWORD 环境变量）
+	if len(os.Args) > 1 && os.Args[1] == "-reset-admin" {
+		hash, herr := bcrypt.GenerateFromPassword([]byte(cfg.AdminPassword), bcrypt.DefaultCost)
+		if herr != nil {
+			log.Fatal(herr)
+		}
+		if err := st.ResetAdmin(cfg.AdminUser, string(hash)); err != nil {
+			log.Fatalf("重置管理员失败: %v", err)
+		}
+		log.Printf("已重置管理员 %s 的密码（取自 ADMIN_PASSWORD），并清除其两步验证。", cfg.AdminUser)
+		return
+	}
+
 	createdAdmin := false
 	if n, cerr := st.CountUsers(); cerr != nil {
 		log.Fatalf("检查用户失败: %v", cerr)

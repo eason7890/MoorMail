@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -325,6 +326,35 @@ func (s *Store) GetUserByUsername(username string) (*User, error) {
 
 func (s *Store) UpdateUserPassword(id int64, hash string) error {
 	_, err := s.db.Exec(`UPDATE users SET pw_hash=? WHERE id=?`, hash, id)
+	return err
+}
+
+// ErrUsernameTaken 表示目标用户名已被其他用户占用。
+var ErrUsernameTaken = errors.New("用户名已被占用")
+
+// UpdateUsername 修改指定用户的用户名（需保证唯一）。
+func (s *Store) UpdateUsername(id int64, newName string) error {
+	var cnt int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM users WHERE username=? AND id<>?`, newName, id).Scan(&cnt); err != nil {
+		return err
+	}
+	if cnt > 0 {
+		return ErrUsernameTaken
+	}
+	_, err := s.db.Exec(`UPDATE users SET username=? WHERE id=?`, newName, id)
+	return err
+}
+
+// ResetAdmin 将指定用户名的密码重置为给定哈希，并清除两步验证；
+// 若该用户不存在则创建一个新的管理员账号。
+func (s *Store) ResetAdmin(username, passwordHash string) error {
+	res, err := s.db.Exec(`UPDATE users SET pw_hash=?, totp_enabled=0, totp_secret='' WHERE username=?`, passwordHash, username)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_, err = s.db.Exec(`INSERT INTO users(username,pw_hash,created_at) VALUES(?,?,?)`, username, passwordHash, time.Now().Unix())
+	}
 	return err
 }
 

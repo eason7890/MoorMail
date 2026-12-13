@@ -39,6 +39,7 @@ var Presets = []Preset{
 	{ID: "nodeseek", Name: "Nodeseek 邮箱 (@nodeseek.org)", Domains: []string{"nodeseek.org"}, IMAPHost: "mail.nodeseek.org", IMAPPort: 993, IMAPSSL: true, SMTPHost: "mail.nodeseek.org", SMTPPort: 465, SMTPSSL: true, Note: "用户名=完整邮箱地址，密码=后台生成的“应用密码”；IMAP 993/SSL，SMTP 465/SSL"},
 	{ID: "seekli", Name: "Nodeseek 邮箱 (@seek.li)", Domains: []string{"seek.li"}, IMAPHost: "mail.seek.li", IMAPPort: 993, IMAPSSL: true, SMTPHost: "mail.seek.li", SMTPPort: 465, SMTPSSL: true, Note: "用户名=完整邮箱地址，密码=后台生成的“应用密码”；IMAP 993/SSL，SMTP 465/SSL"},
 	{ID: "cf", Name: "Cloudflare 自建 / 自定义域名", Domains: []string{}, IMAPHost: "", IMAPPort: 993, IMAPSSL: true, SMTPHost: "", SMTPPort: 465, SMTPSSL: true, Note: "自建邮件服务器（域名托管于 Cloudflare）：默认按 mail.你的域名 自动填充，可手动改为 imap./smtp.；Cloudflare 仅提供 DNS/邮件路由(转发)，IMAP/SMTP 需你的邮件服务器提供"},
+	{ID: "cftemp", Name: "Cloudflare Temp Email（HTTP API 收信）", Domains: []string{}, IMAPHost: "", IMAPPort: 0, IMAPSSL: false, SMTPHost: "", SMTPPort: 0, SMTPSSL: false, Note: "临时邮箱 HTTP API：填 API 地址与邮箱地址凭证，仅收信、不发信"},
 	{ID: "custom", Name: "自定义 / 企业邮箱", Domains: []string{}, IMAPHost: "", IMAPPort: 993, IMAPSSL: true, SMTPHost: "", SMTPPort: 465, SMTPSSL: true, Note: "手工填写服务器地址与端口"},
 }
 

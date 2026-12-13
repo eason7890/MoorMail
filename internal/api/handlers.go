@@ -72,20 +72,58 @@ func (s *Server) handleCreateAccount(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "邮箱地址必填")
 		return
 	}
-	preset := mail.MatchPreset(req.Email)
-	if req.IMAPHost == "" {
-		req.IMAPHost = preset.IMAPHost
-		req.IMAPSSL = preset.IMAPSSL
-	}
-	if req.IMAPPort == 0 {
-		req.IMAPPort = preset.IMAPPort
-	}
-	if req.SMTPHost == "" {
-		req.SMTPHost = preset.SMTPHost
-		req.SMTPSSL = preset.SMTPSSL
-	}
-	if req.SMTPPort == 0 {
-		req.SMTPPort = preset.SMTPPort
+	isCFTemp := req.Provider == "cftemp" || req.AuthType == "cf_temp"
+	if isCFTemp {
+		req.AuthType = "cf_temp"
+		req.Provider = "cftemp"
+		req.SMTPHost = ""
+		req.SMTPPort = 0
+		req.SMTPSSL = false
+		if req.IMAPHost == "" {
+			writeErr(w, 400, "请填写 Cloudflare Temp Email API 地址")
+			return
+		}
+		if req.Pass == "" {
+			writeErr(w, 400, "请填写邮箱地址凭证")
+			return
+		}
+	} else {
+		preset := mail.MatchPreset(req.Email)
+		if req.IMAPHost == "" {
+			req.IMAPHost = preset.IMAPHost
+			req.IMAPSSL = preset.IMAPSSL
+		}
+		if req.IMAPPort == 0 {
+			req.IMAPPort = preset.IMAPPort
+		}
+		if req.SMTPHost == "" {
+			req.SMTPHost = preset.SMTPHost
+			req.SMTPSSL = preset.SMTPSSL
+		}
+		if req.SMTPPort == 0 {
+			req.SMTPPort = preset.SMTPPort
+		}
+		if req.Provider == "cf" && req.Email != "" {
+			ih, sh := mail.CFHosts(req.Email)
+			if req.IMAPHost == "" {
+				req.IMAPHost = ih
+				req.IMAPSSL = true
+				if req.IMAPPort == 0 {
+					req.IMAPPort = 993
+				}
+			}
+			if req.SMTPHost == "" {
+				req.SMTPHost = sh
+				req.SMTPSSL = true
+				if req.SMTPPort == 0 {
+					req.SMTPPort = 465
+				}
+			}
+		}
+		if req.IMAPHost == "" || req.SMTPHost == "" {
+			writeErr(w, 400, "请填写 IMAP/SMTP 服务器地址")
+			return
+		}
 	}
 	if req.Username == "" {
 		req.Username = req.Email
@@ -95,27 +133,6 @@ func (s *Server) handleCreateAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name == "" {
 		req.Name = req.Email
-	}
-	if req.Provider == "cf" && req.Email != "" {
-		ih, sh := mail.CFHosts(req.Email)
-		if req.IMAPHost == "" {
-			req.IMAPHost = ih
-			req.IMAPSSL = true
-			if req.IMAPPort == 0 {
-				req.IMAPPort = 993
-			}
-		}
-		if req.SMTPHost == "" {
-			req.SMTPHost = sh
-			req.SMTPSSL = true
-			if req.SMTPPort == 0 {
-				req.SMTPPort = 465
-			}
-		}
-	}
-	if req.IMAPHost == "" || req.SMTPHost == "" {
-		writeErr(w, 400, "请填写 IMAP/SMTP 服务器地址")
-		return
 	}
 	acc := &store.Account{
 		UserID:   sess.UserID,
@@ -143,11 +160,15 @@ func (s *Server) handleCreateAccount(w http.ResponseWriter, r *http.Request) {
 		_ = s.st.UpdateAccountTokens(id, req.AccessToken, req.RefreshToken, exp)
 	}
 	acc.ID = id
-	// 后台触发一次同步
+	// 后台触发一次同步（重新读取，确保拿到已加密的密码/令牌等完整字段）
 	go func() {
-		_ = s.ensureFreshToken(acc)
-		if _, err := s.syncAccount(acc); err != nil {
-			log.Printf("账号 %d 首次同步失败: %v", acc.ID, err)
+		fresh, e := s.st.GetAccount(id)
+		if e != nil {
+			return
+		}
+		_ = s.ensureFreshToken(fresh)
+		if _, err := s.syncAccount(fresh); err != nil {
+			log.Printf("账号 %d 首次同步失败: %v", fresh.ID, err)
 		}
 	}()
 	writeJSON(w, 200, acc)
@@ -979,6 +1000,28 @@ func (s *Server) handleMoveMessage(w http.ResponseWriter, r *http.Request) {
 
 // fillAccountFromReq 把创建/测试/更新请求填充到一个 Account（空字段用预设补齐）。
 func fillAccountFromReq(acc *store.Account, req createAccountReq) {
+	if req.Provider == "cftemp" || req.AuthType == "cf_temp" {
+		if req.Username == "" {
+			req.Username = req.Email
+		}
+		if req.Name == "" {
+			req.Name = req.Email
+		}
+		acc.Name = req.Name
+		acc.Email = req.Email
+		acc.Provider = "cftemp"
+		acc.IMAPHost = req.IMAPHost
+		acc.IMAPPort = 0
+		acc.IMAPSSL = false
+		acc.SMTPHost = ""
+		acc.SMTPPort = 0
+		acc.SMTPSSL = false
+		acc.Username = req.Username
+		acc.AuthType = "cf_temp"
+		acc.Color = req.Color
+		acc.Proxy = req.Proxy
+		return
+	}
 	preset := mail.MatchPreset(req.Email)
 	if req.IMAPHost == "" {
 		req.IMAPHost = preset.IMAPHost
@@ -1080,6 +1123,18 @@ func (s *Server) handleTestAccount(w http.ResponseWriter, r *http.Request) {
 			acc.AccessToken = req.AccessToken
 		}
 	}
+	if acc.AuthType == "cf_temp" {
+		if acc.IMAPHost == "" {
+			writeJSON(w, 200, map[string]any{"ok": false, "error": "缺少 API 地址"})
+			return
+		}
+		if err := mail.TestCFTempAPI(acc, pass); err != nil {
+			writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
 	if acc.IMAPHost == "" {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "缺少 IMAP 服务器地址"})
 		return
@@ -1114,7 +1169,12 @@ func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	acc := &store.Account{ID: existing.ID, UserID: existing.UserID, Signature: existing.Signature}
 	fillAccountFromReq(acc, req)
-	if acc.Email == "" || acc.IMAPHost == "" || acc.SMTPHost == "" {
+	if acc.AuthType == "cf_temp" {
+		if acc.Email == "" || acc.IMAPHost == "" {
+			writeErr(w, 400, "邮箱地址 / API 地址不能为空")
+			return
+		}
+	} else if acc.Email == "" || acc.IMAPHost == "" || acc.SMTPHost == "" {
 		writeErr(w, 400, "邮箱地址 / IMAP / SMTP 不能为空")
 		return
 	}

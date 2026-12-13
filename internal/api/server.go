@@ -37,7 +37,7 @@ type RuntimeSettings struct {
 	BackupKeep           int
 }
 
-const AppVersion = "1.1.0"
+const AppVersion = "1.2.1"
 
 //go:embed web/*
 var webFS embed.FS
@@ -339,6 +339,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/me", s.auth(s.handleMe))
 	s.mux.HandleFunc("GET /api/events", s.auth(s.handleEvents))
 	s.mux.HandleFunc("POST /api/change-pass", s.auth(s.handleChangePassword))
+	s.mux.HandleFunc("POST /api/change-username", s.auth(s.handleChangeUsername))
 	s.mux.HandleFunc("GET /api/2fa/status", s.auth(s.handle2FAStatus))
 	s.mux.HandleFunc("POST /api/2fa/setup", s.auth(s.handle2FASetup))
 	s.mux.HandleFunc("POST /api/2fa/enable", s.auth(s.handle2FAEnable))
@@ -501,7 +502,7 @@ func (s *Server) syncAccount(acc *store.Account) (*mail.SyncResult, error) {
 		return nil, err
 	}
 
-	res, err := mail.SyncAccount(acc, plainPass, s.st, mail.SyncOptions{
+	opts := mail.SyncOptions{
 		FetchLimit: s.currentSettings().FetchLimit,
 		AttachDir:  s.cfg.DataDir + "/attach",
 		EmlDir:     s.cfg.DataDir + "/eml",
@@ -511,7 +512,15 @@ func (s *Server) syncAccount(acc *store.Account) (*mail.SyncResult, error) {
 		Progress: func(folder string, done, total int) {
 			s.setProgress(acc.ID, syncProgress{Syncing: true, Folder: folder, Done: done, Total: total})
 		},
-	})
+	}
+	var res *mail.SyncResult
+	var err error
+	if acc.AuthType == "cf_temp" {
+		r, e := mail.SyncCFTemp(acc, plainPass, s.st, opts)
+		res, err = &r, e
+	} else {
+		res, err = mail.SyncAccount(acc, plainPass, s.st, opts)
+	}
 	if err == nil {
 		s.events.broadcast(fmt.Sprintf("account %d synced", acc.ID))
 	}
@@ -568,6 +577,9 @@ func (s *Server) StartIdleWatchers(ctx context.Context) {
 		return
 	}
 	for i := range accs {
+		if accs[i].AuthType == "cf_temp" {
+			continue // HTTP API 拉取账号不支持 IMAP IDLE
+		}
 		accID := accs[i].ID
 		s.goBackground(func() {
 			stop := mail.StartIdle(accID, s.st, mail.IdleWatcherOptions{

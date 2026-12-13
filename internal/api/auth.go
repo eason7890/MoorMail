@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -329,6 +330,51 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	sess := userFrom(r)
 	writeJSON(w, 200, map[string]any{"username": sess.Username})
+}
+
+func (s *Server) handleChangeUsername(w http.ResponseWriter, r *http.Request) {
+	sess := userFrom(r)
+	var req struct {
+		Username string `json:"username"`
+		Pass     string `json:"pass"`
+	}
+	if err := readJSON(w, r, &req); err != nil {
+		writeErr(w, 400, "参数错误")
+		return
+	}
+	name := strings.TrimSpace(req.Username)
+	if n := len([]rune(name)); n < 2 || n > 32 {
+		writeErr(w, 400, "用户名长度需 2-32 个字符")
+		return
+	}
+	if strings.ContainsAny(name, " \t\r\n/@\\:") {
+		writeErr(w, 400, "用户名不能包含空格或 / @ : 等字符")
+		return
+	}
+	u, err := s.st.GetUserByUsername(sess.Username)
+	if err != nil {
+		writeErr(w, 400, "用户不存在")
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Pass)) != nil {
+		writeErr(w, 400, "当前密码错误")
+		return
+	}
+	if name != u.Username {
+		if err := s.st.UpdateUsername(u.ID, name); err != nil {
+			if errors.Is(err, store.ErrUsernameTaken) {
+				writeErr(w, 400, "用户名已被占用")
+			} else {
+				writeInternalErr(w, err)
+			}
+			return
+		}
+	}
+	// 改用户名后失效历史会话并签发新会话（Cookie 名不变）
+	_ = s.st.DeleteUserSessions(u.ID)
+	tok := s.sessions.create(u.ID, name)
+	s.setSessionCookie(w, r, tok, 30*24*3600)
+	writeJSON(w, 200, map[string]any{"ok": true, "username": name})
 }
 
 func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
