@@ -9,6 +9,34 @@
 
 ---
 
+## 界面预览
+
+> 以下截图使用演示数据（示例账号 `team@northwind.dev` / `me@example.com`），不含任何真实邮箱或个人信息。
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screens-demo/desktop-inbox.png" alt="收件箱聚合"></td>
+    <td width="50%"><img src="docs/screens-demo/desktop-read.png" alt="阅读邮件"></td>
+  </tr>
+  <tr>
+    <td align="center">跨账号收件箱聚合</td>
+    <td align="center">阅读邮件（富文本 / 一键翻译）</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens-demo/desktop-compose.png" alt="写邮件"></td>
+    <td width="50%"><img src="docs/screens-demo/desktop-settings.png" alt="设置中心"></td>
+  </tr>
+  <tr>
+    <td align="center">富文本写信 / 模板 / 签名</td>
+    <td align="center">多账号与签名设置</td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screens-demo/mobile-inbox.png" alt="移动端收件箱" width="330"></p>
+<p align="center">移动端自适应</p>
+
+---
+
 ## v1.1 完善清单（本轮新增）
 - **安全/高可用**：CSP 等安全响应头、登录防爆破限流、**优雅退出**、`/api/health`、`/api/backup`、**每日自动 DB 备份(保留7份)**、访问日志。
 - **会话持久化**：登录状态入库，重启不掉线。
