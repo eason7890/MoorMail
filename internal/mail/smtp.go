@@ -8,7 +8,7 @@ import (
 
 	gomail "github.com/wneessen/go-mail"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 type OutgoingAttachment struct {

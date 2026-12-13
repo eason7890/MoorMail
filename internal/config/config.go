@@ -55,10 +55,10 @@ func getenvInt(k string, def int) int {
 
 // Load 读取配置。主密钥缺失时会在数据目录生成一份持久化密钥文件。
 func Load() *Config {
-	dataDir := getenv("MAILHUB_DATA", "./data")
+	dataDir := getenv("MOORMAIL_DATA", "./data")
 	_ = os.MkdirAll(dataDir, 0o755)
 
-	secret := os.Getenv("MAILHUB_SECRET")
+	secret := os.Getenv("MOORMAIL_SECRET")
 	if secret == "" {
 		secret = loadOrCreateSecret(dataDir)
 	}
@@ -70,7 +70,7 @@ func Load() *Config {
 
 	return &Config{
 		DataDir:           dataDir,
-		Addr:              getenv("MAILHUB_ADDR", ":8080"),
+		Addr:              getenv("MOORMAIL_ADDR", ":8080"),
 		AdminUser:         getenv("ADMIN_USER", "admin"),
 		AdminPassword:     getenv("ADMIN_PASSWORD", "admin"),
 		Secret:            secret,

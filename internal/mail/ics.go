@@ -136,11 +136,11 @@ func BuildICSReply(ev *CalendarEvent, attendee, partstat string) string {
 	}
 	uid := ev.UID
 	if uid == "" {
-		uid = fmt.Sprintf("varmail-%d", time.Now().UnixNano())
+		uid = fmt.Sprintf("moormail-%d", time.Now().UnixNano())
 	}
 	now := time.Now().UTC().Format("20060102T150405Z")
 	var b strings.Builder
-	b.WriteString("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//varmail//EN\r\nMETHOD:REPLY\r\nBEGIN:VEVENT\r\n")
+	b.WriteString("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//moormail//EN\r\nMETHOD:REPLY\r\nBEGIN:VEVENT\r\n")
 	b.WriteString("UID:" + uid + "\r\n")
 	if ev.Summary != "" {
 		b.WriteString("SUMMARY:" + strings.ReplaceAll(ev.Summary, "\n", "\\n") + "\r\n")

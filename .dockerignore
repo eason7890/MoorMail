@@ -4,7 +4,7 @@ data
 _smoke
 _smoke2
 _smoke3
-varmail
+moormail
 *.fpk
 **/*.fpk
 fnos/build

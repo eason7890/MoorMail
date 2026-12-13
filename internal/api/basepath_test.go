@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"varmail/internal/config"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/store"
 )
 
 func TestBasePathCSRF(t *testing.T) {

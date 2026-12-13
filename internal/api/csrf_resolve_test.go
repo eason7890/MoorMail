@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"varmail/internal/config"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/store"
 )
 
 func TestCSRFRequiresXRequestedWith(t *testing.T) {
@@ -23,9 +23,9 @@ func TestCSRFRequiresXRequestedWith(t *testing.T) {
 	}{
 		{"GET 免校验", "GET", "/api/messages", nil, http.StatusOK},
 		{"POST 缺少自定义头被拒", "POST", "/api/contacts", nil, http.StatusForbidden},
-		{"POST 空 Origin 有自定义头放行", "POST", "/api/contacts", map[string]string{"X-Requested-With": "Varmail"}, http.StatusOK},
-		{"POST 跨站 Origin 拒绝", "POST", "/api/contacts", map[string]string{"X-Requested-With": "Varmail", "Origin": "https://evil.com"}, http.StatusForbidden},
-		{"POST 同源 Origin 放行", "POST", "/api/contacts", map[string]string{"X-Requested-With": "Varmail", "Origin": "http://example.com"}, http.StatusOK},
+		{"POST 空 Origin 有自定义头放行", "POST", "/api/contacts", map[string]string{"X-Requested-With": "MoorMail"}, http.StatusOK},
+		{"POST 跨站 Origin 拒绝", "POST", "/api/contacts", map[string]string{"X-Requested-With": "MoorMail", "Origin": "https://evil.com"}, http.StatusForbidden},
+		{"POST 同源 Origin 放行", "POST", "/api/contacts", map[string]string{"X-Requested-With": "MoorMail", "Origin": "http://example.com"}, http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

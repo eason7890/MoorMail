@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"varmail/internal/notify"
-	"varmail/internal/store"
+	"moormail/internal/notify"
+	"moormail/internal/store"
 )
 
 func (s *Server) handleGetNotify(w http.ResponseWriter, r *http.Request) {

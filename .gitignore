@@ -11,6 +11,9 @@ LOGIN.txt
 cj3
 
 # 编译产物 / 二进制
+moormail
+moormail-arm64
+moormail-*.fpk
 varmail
 varmail-arm64
 varmail-*.fpk
@@ -18,8 +21,7 @@ varmail-*.fpk
 /bin/
 /dist/
 /.build/
-/fnos/build/app/
-/fnos/build/*.fpk
+/fnos/build/
 
 # 构建/临时目录
 _smoke/

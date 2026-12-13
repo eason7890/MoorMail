@@ -34,7 +34,7 @@ func newGCM(key []byte) cipher.AEAD {
 }
 
 func hkdfKey(secret string) []byte {
-	r := hkdf.New(sha256.New, []byte(secret), []byte("varmail-hkdf-salt-v2"), []byte("varmail-aes-gcm-v2"))
+	r := hkdf.New(sha256.New, []byte(secret), []byte("moormail-hkdf-salt-v2"), []byte("moormail-aes-gcm-v2"))
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(r, key); err != nil {
 		panic(err)

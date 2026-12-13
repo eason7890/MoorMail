@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 type notifyJob struct {

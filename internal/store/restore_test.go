@@ -26,7 +26,7 @@ func TestValidateBackupFile(t *testing.T) {
 
 func TestApplyPendingRestore(t *testing.T) {
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "varmail.db")
+	dbPath := filepath.Join(dir, "moormail.db")
 	// 建库A并写入一条邮件
 	st, err := Open(dbPath, "k")
 	if err != nil {

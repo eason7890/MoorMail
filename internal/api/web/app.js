@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-function apiUrl(p) { const m = document.querySelector('meta[name="varmail-base"]'); return ((m && m.content) || "") + p; }
+function apiUrl(p) { const m = document.querySelector('meta[name="moormail-base"]'); return ((m && m.content) || "") + p; }
 function avatarColor(s) {
   let h = 0; s = s || "";
   for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
@@ -37,7 +37,7 @@ async function api(path, opts = {}) {
   }
   // 所有非安全方法统一附带自定义头，配合后端 csrfProtect 强制校验，阻断 CSRF。
   if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
-    o.headers["X-Requested-With"] = "Varmail";
+    o.headers["X-Requested-With"] = "MoorMail";
   }
   const resp = await fetch(apiUrl(path), o);
   if (resp.status === 401) {
@@ -128,11 +128,11 @@ function showApp() {
 }
 
 async function init() {
-  const savedTheme = localStorage.getItem("varmail-theme");
+  const savedTheme = localStorage.getItem("moormail-theme");
   if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
   state.htmlDark = localStorage.getItem("prefHtmlDark") !== "0";
   // 远程图片拦截改为用户自选：默认不拦截，在「设置 → 外观与阅读」中开启后才拦截
-  state.blockRemote = localStorage.getItem("varmail-block-remote") === "1";
+  state.blockRemote = localStorage.getItem("moormail-block-remote") === "1";
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("login-err").textContent = "";
@@ -226,9 +226,9 @@ function initSplitter() {
   const sb = document.querySelector(".sidebar");
   const listPane = document.querySelector(".list-pane");
   if (!sb) return;
-  const savedSb = localStorage.getItem("varmail-sbw");
+  const savedSb = localStorage.getItem("moormail-sbw");
   if (savedSb) document.documentElement.style.setProperty("--sb-w", savedSb + "px");
-  const savedList = localStorage.getItem("varmail-listw");
+  const savedList = localStorage.getItem("moormail-listw");
   if (savedList) document.documentElement.style.setProperty("--list-w", savedList + "px");
 
   let h1 = document.querySelector('.col-splitter[data-split="sb"]');
@@ -264,10 +264,10 @@ function initSplitter() {
       dragging = false; h.classList.remove("dragging");
       if (kind === "sb") {
         const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--sb-w")) || 262;
-        localStorage.setItem("varmail-sbw", String(w));
+        localStorage.setItem("moormail-sbw", String(w));
       } else {
         const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--list-w")) || 380;
-        localStorage.setItem("varmail-listw", String(w));
+        localStorage.setItem("moormail-listw", String(w));
       }
     });
   };
@@ -314,7 +314,7 @@ function bindStatic() {
   $("theme-btn").onclick = () => {
     const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", cur);
-    localStorage.setItem("varmail-theme", cur);
+    localStorage.setItem("moormail-theme", cur);
     if (state._curMessage) renderBody(state._curMessage);
   };
   $("refresh-btn").onclick = refresh;
@@ -429,7 +429,7 @@ async function loadPresets() {
   sel.innerHTML = state.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
 }
 
-const VIEW_KEY = "varmail-view";
+const VIEW_KEY = "moormail-view";
 function saveViewState() {
   try {
     const sv = {
@@ -523,7 +523,7 @@ async function loadAccounts() {
 }
 
 function renderTree() {
-  try { state.collapsed = state.collapsed || JSON.parse(localStorage.getItem("varmail-collapsed") || "{}"); } catch (e) { state.collapsed = {}; }
+  try { state.collapsed = state.collapsed || JSON.parse(localStorage.getItem("moormail-collapsed") || "{}"); } catch (e) { state.collapsed = {}; }
   const tree = $("account-tree");
   if (!state.accounts.length) { tree.innerHTML = ""; return; }
   tree.innerHTML = state.accounts
@@ -556,13 +556,13 @@ function renderTree() {
   tree.querySelectorAll(".folder").forEach((elm) => {
     elm.onclick = () => openFolder(Number(elm.dataset.acc), Number(elm.dataset.folder), elm.dataset.name);
   });
-  state.collapsed = state.collapsed || JSON.parse(localStorage.getItem("varmail-collapsed") || "{}");
+  state.collapsed = state.collapsed || JSON.parse(localStorage.getItem("moormail-collapsed") || "{}");
   tree.querySelectorAll(".caret").forEach((c) => {
     c.onclick = (ev) => {
       ev.stopPropagation();
       const id = c.dataset.toggle;
       state.collapsed[id] = !state.collapsed[id];
-      localStorage.setItem("varmail-collapsed", JSON.stringify(state.collapsed));
+      localStorage.setItem("moormail-collapsed", JSON.stringify(state.collapsed));
       renderTree();
     };
   });
@@ -669,7 +669,7 @@ function folderDisplayName(f) {
 function expandOnlyAccount(accId) {
   state.collapsed = state.collapsed || {};
   state.accounts.forEach((a) => { state.collapsed[a.id] = (Number(a.id) !== Number(accId)); });
-  try { localStorage.setItem("varmail-collapsed", JSON.stringify(state.collapsed)); } catch (e) {}
+  try { localStorage.setItem("moormail-collapsed", JSON.stringify(state.collapsed)); } catch (e) {}
 }
 
 function openFolder(accId, folderId, name) {
@@ -837,9 +837,9 @@ async function openMessage(id) {
   $("move-btn").onclick = async () => { const fid = Number($("move-select").value); if (!fid) { toast("请选择目标文件夹"); return; } try { await api("/api/messages/" + m.id + "/move", { method: "POST", body: JSON.stringify({ folderId: fid }) }); toast("已移动"); $("ra-more-menu").classList.add("hidden"); loadMessages(false); if (state.currentAccount) loadFoldersOnly(state.currentAccount); } catch (e) { toast(e.message, true); } };
   const _tl = $("translate-lang");
   if (_tl) {
-    _tl.value = localStorage.getItem("varmail-translang") || "zh-CN";
+    _tl.value = localStorage.getItem("moormail-translang") || "zh-CN";
     _tl.onchange = () => {
-      localStorage.setItem("varmail-translang", _tl.value);
+      localStorage.setItem("moormail-translang", _tl.value);
       const tb = $("translate-btn");
       if (tb && tb.classList.contains("translate-hint")) {
         const tn = (_tl.selectedOptions && _tl.selectedOptions[0] && _tl.selectedOptions[0].textContent) || "";
@@ -1109,7 +1109,7 @@ async function sendMail() {
       await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", apiUrl("/api/send"));
-        xhr.setRequestHeader("X-Requested-With", "Varmail");
+        xhr.setRequestHeader("X-Requested-With", "MoorMail");
         xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) $("cmp-err").textContent = "上传中… " + Math.round((ev.loaded / ev.total) * 100) + "%"; };
         xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) { resolve(); } else { let msg = "发送失败"; try { msg = JSON.parse(xhr.responseText).error || msg; } catch (e) {} reject(new Error(msg)); } };
         xhr.onerror = () => reject(new Error("网络错误"));
@@ -1420,12 +1420,12 @@ function bindSettingsOnce() {
     b.onclick = () => {
       const t = b.dataset.themeSet;
       document.documentElement.setAttribute("data-theme", t);
-      localStorage.setItem("varmail-theme", t);
+      localStorage.setItem("moormail-theme", t);
       if (state._curMessage) renderBody(state._curMessage);
     };
   });
   $("pref-html-dark").onchange = () => { state.htmlDark = $("pref-html-dark").checked; localStorage.setItem("prefHtmlDark", state.htmlDark ? "1" : "0"); if (state._curMessage) renderBody(state._curMessage); };
-  $("pref-block-remote").onchange = () => { state.blockRemote = $("pref-block-remote").checked; localStorage.setItem("varmail-block-remote", state.blockRemote ? "1" : "0"); if (state._curMessage) renderBody(state._curMessage); };
+  $("pref-block-remote").onchange = () => { state.blockRemote = $("pref-block-remote").checked; localStorage.setItem("moormail-block-remote", state.blockRemote ? "1" : "0"); if (state._curMessage) renderBody(state._curMessage); };
   $("pw-form").addEventListener("submit", submitPassword);
   const setSave = $("set-save"); if (setSave) setSave.onclick = saveNetworkSettings;
   const setTest = $("set-translate-test"); if (setTest) setTest.onclick = testTranslate;
@@ -2343,7 +2343,7 @@ function updateSigPreview() {
   else { el.textContent = ""; el.classList.add("hidden"); }
 }
 
-const COMPOSE_CACHE = "varmail-compose-draft";
+const COMPOSE_CACHE = "moormail-compose-draft";
 function fmtLocalInput(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
 function scheduleAutosave() { clearTimeout(state._asTimer); state._asTimer = setTimeout(saveComposeCache, 3000); }
 function saveComposeCache() {

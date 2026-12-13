@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"varmail/internal/mail"
-	"varmail/internal/store"
+	"moormail/internal/mail"
+	"moormail/internal/store"
 )
 
 type messageResp struct {

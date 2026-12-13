@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"varmail/internal/config"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/store"
 )
 
 func postJSONWithCookies(t *testing.T, url string, body any, cookies []*http.Cookie) *http.Response {
@@ -18,7 +18,7 @@ func postJSONWithCookies(t *testing.T, url string, body any, cookies []*http.Coo
 	b, _ := json.Marshal(body)
 	req, _ := http.NewRequest("POST", url, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Requested-With", "Varmail")
+	req.Header.Set("X-Requested-With", "MoorMail")
 	for _, c := range cookies {
 		req.AddCookie(c)
 	}

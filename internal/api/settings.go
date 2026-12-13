@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"varmail/internal/mail"
+	"moormail/internal/mail"
 )
 
 // settingsDTO 是前端设置中心“网络与翻译”读取/保存的配置结构。

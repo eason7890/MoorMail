@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"varmail/internal/mail"
-	"varmail/internal/store"
-	"varmail/internal/totp"
-	"varmail/internal/translate"
+	"moormail/internal/mail"
+	"moormail/internal/store"
+	"moormail/internal/totp"
+	"moormail/internal/translate"
 )
 
 // ---------- 2FA (TOTP) ----------

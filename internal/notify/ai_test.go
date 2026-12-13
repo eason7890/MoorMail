@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 func TestFallbackAnalyzeOTP(t *testing.T) {

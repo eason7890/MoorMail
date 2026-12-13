@@ -5,7 +5,7 @@ import (
 
 	imapc "github.com/emersion/go-imap/client"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 // IdleWatcherOptions 配置单个账号的 IDLE 实时监听。

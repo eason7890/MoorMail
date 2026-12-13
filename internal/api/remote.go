@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"varmail/internal/mail"
-	"varmail/internal/store"
+	"moormail/internal/mail"
+	"moormail/internal/store"
 )
 
 // enqueueRemote 为一条消息生成远端 IMAP 回写任务；本地导入/移动产生的

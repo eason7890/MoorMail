@@ -1,7 +1,7 @@
 #!/bin/bash
 # 查询状态
 APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PIDF="$APP_ROOT/app/varmail.pid"
+PIDF="$APP_ROOT/app/moormail.pid"
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
   echo "running"
   exit 0

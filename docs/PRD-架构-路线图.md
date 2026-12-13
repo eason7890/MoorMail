@@ -45,7 +45,7 @@
 | 约束 | 落地策略 |
 |---|---|
 | 单二进制、单端口、无外置 DB | Go 编译期 `embed.FS` 打包前端；SQLite 用纯 Go 驱动（`modernc.org/sqlite`，免 CGO）；不引入 Redis/ES/MySQL |
-| 数据目录收敛到单一 `/data` | 所有产物落在 `MAILHUB_DATA`（默认 `/data`）；Docker 只挂 1 个卷；fpk 升级只替换程序不动 `/data` |
+| 数据目录收敛到单一 `/data` | 所有产物落在 `MOORMAIL_DATA`（默认 `/data`）；Docker 只挂 1 个卷；fpk 升级只替换程序不动 `/data` |
 | amd64 + arm64、常驻 <100MB | `CGO_ENABLED=0` 交叉编译；静态二进制；流式解析邮件；同步并发/内存缓冲设上限；GOGC 调优 |
 | 内网直连 / 反代 / FN Connect / Tailscale | 支持 `BASE_PATH` 相对路径；SSE 需 `proxy_buffering off`；WebSocket 透传 Upgrade；支持 `X-Forwarded-*` 与 `Secure` Cookie 开关 |
 | Docker + fpk 双交付 | 多阶段 Dockerfile + compose；`.fpk` 结构含 manifest + cmd 生命周期脚本 + 向导化端口/数据目录 |
@@ -360,7 +360,7 @@ FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/mailhub /usr/local/bin/mailhub
 VOLUME ["/data"]
 EXPOSE 8080
-ENV MAILHUB_DATA=/data MAILHUB_ADDR=:8080
+ENV MOORMAIL_DATA=/data MOORMAIL_ADDR=:8080
 USER nonroot:nonroot
 HEALTHCHECK CMD ["/usr/local/bin/mailhub","-healthcheck"]
 ENTRYPOINT ["/usr/local/bin/mailhub"]
@@ -378,9 +378,9 @@ services:
     ports:
       - "8080:8080"
     environment:
-      MAILHUB_DATA: /data
-      MAILHUB_ADDR: ":8080"
-      MAILHUB_SECRET: "换成你的长随机串"   # 加密主密钥，必须固定
+      MOORMAIL_DATA: /data
+      MOORMAIL_ADDR: ":8080"
+      MOORMAIL_SECRET: "换成你的长随机串"   # 加密主密钥，必须固定
       ADMIN_USER: admin
       ADMIN_PASSWORD: "首次登录密码"
       BASE_PATH: ""                        # 反代到子路径时如 /mail
@@ -400,7 +400,7 @@ services:
 
 ### 6.4 飞牛 fnOS `.fpk` 打包结构
 ```
-varmail.fpk (tar.gz)
+moormail.fpk (tar.gz)
 ├── manifest                 # appname/version/arch/display_name/desc/service_port...
 ├── ICON.PNG / ICON_256.PNG
 ├── cmd/
@@ -416,7 +416,7 @@ varmail.fpk (tar.gz)
 ```
 - **数据目录**：建议 `/vol1/@appdata/mailhub` 或用户可选；**升级脚本绝不 `rm -rf` 数据目录**，仅 `cp` 新二进制 + 重启；schema 迁移由程序启动时自动执行。
 - **权限**：以专用非 root 用户运行；数据目录属主为运行用户；`chmod 700` 存密钥文件。
-- **端口**：通过 `app/env` 或向导写 `MAILHUB_ADDR`；manifest 声明 `service_port` 供 fnOS 反代/图标面板识别。
+- **端口**：通过 `app/env` 或向导写 `MOORMAIL_ADDR`；manifest 声明 `service_port` 供 fnOS 反代/图标面板识别。
 - **架构**：分别产出 `amd64`/`arm64` 两个 fpk，manifest 的 `arch` 对应。
 - **平滑升级**：先 `stop`→替换→`start`；启动失败自动回滚旧二进制（保留 `.bak`）。
 

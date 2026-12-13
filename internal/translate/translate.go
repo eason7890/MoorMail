@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode"
 
-	"varmail/internal/mail"
+	"moormail/internal/mail"
 )
 
 type Config struct {

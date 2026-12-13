@@ -1,4 +1,4 @@
-module varmail
+module moormail
 
 go 1.26.10
 

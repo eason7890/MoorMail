@@ -53,7 +53,7 @@ func EmbedDataImages(html, tmpDir string) (string, []OutgoingAttachment, func(),
 		if err := os.WriteFile(full, data, 0o600); err != nil {
 			return m
 		}
-		cid := fmt.Sprintf("img%d.%d@varmail", time.Now().UnixNano(), idx)
+		cid := fmt.Sprintf("img%d.%d@moormail", time.Now().UnixNano(), idx)
 		files = append(files, full)
 		embeds = append(embeds, OutgoingAttachment{Path: full, Filename: name, CID: cid, ContentType: ct, Inline: true})
 		return fmt.Sprintf(`<img%ssrc="cid:%s"%s>`, pre, cid, post)

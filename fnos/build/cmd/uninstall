@@ -1,5 +1,0 @@
-#!/bin/bash
-# 卸载：停止服务（数据默认保留，如不需要可自行删除 app/data）
-APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-"$APP_ROOT/cmd/stop" 2>/dev/null || true
-echo "[varmail] 已卸载，数据保留在 $APP_ROOT/app/data"

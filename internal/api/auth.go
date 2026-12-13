@@ -15,11 +15,11 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"varmail/internal/store"
-	"varmail/internal/totp"
+	"moormail/internal/store"
+	"moormail/internal/totp"
 )
 
-const sessionCookie = "varmail_session"
+const sessionCookie = "moormail_session"
 
 type session struct {
 	UserID   int64

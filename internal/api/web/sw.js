@@ -1,6 +1,6 @@
 // 最小 Service Worker：离线兜底 + 静态资源缓存
 // 用 registration.scope 动态计算子路径（BASE_PATH）基准，避免写死根路径导致 /mail 下失效。
-const CACHE = "varmail-v1";
+const CACHE = "moormail-v1";
 let BASE = (self.registration && self.registration.scope) || "/";
 if (!BASE.endsWith("/")) BASE += "/";
 const ASSETS = [BASE, BASE + "assets/app.js", BASE + "assets/style.css", BASE + "icon-192.png", BASE + "manifest.webmanifest"];

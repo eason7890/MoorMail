@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"varmail/internal/mail"
-	"varmail/internal/store"
+	"moormail/internal/mail"
+	"moormail/internal/store"
 )
 
 // ---------- presets ----------
@@ -1223,7 +1223,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
-	dir, err := os.MkdirTemp("", "varmail-backup-*") // 0700，仅当前用户可访问
+	dir, err := os.MkdirTemp("", "moormail-backup-*") // 0700，仅当前用户可访问
 	if err != nil {
 		writeErr(w, 500, "备份失败")
 		return
@@ -1235,7 +1235,7 @@ func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "varmail-backup.db"}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "moormail-backup.db"}))
 	http.ServeFile(w, r, path)
 }
 

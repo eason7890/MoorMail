@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 // accountOwned 校验账号是否属于当前登录用户（防多用户 IDOR）。

@@ -1,5 +1,5 @@
 GO ?= go
-BIN := varmail
+BIN := moormail
 PKG := ./...
 
 .PHONY: all build run test vet docker docker-up clean fpk
@@ -7,10 +7,10 @@ PKG := ./...
 all: build
 
 build:
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "-s -w" -o $(BIN) .
+	CGO_ENABLED=0 $(GO) build -buildvcs=false -trimpath -ldflags "-s -w" -o $(BIN) .
 
 run: build
-	MAILHUB_DATA=./data ./$(BIN)
+	MOORMAIL_DATA=./data ./$(BIN)
 
 test:
 	$(GO) test $(PKG)
@@ -19,7 +19,7 @@ vet:
 	$(GO) vet $(PKG)
 
 docker:
-	docker build -t varmail:local .
+	docker build -t moormail:local .
 
 docker-up:
 	docker compose up -d --build

@@ -23,7 +23,7 @@ import (
 	"golang.org/x/text/encoding/traditionalchinese"
 	"golang.org/x/text/transform"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 const maxAttachBytes = 30 << 20 // 单附件最大 30MB
@@ -856,7 +856,7 @@ func neteaseHost(host string) bool {
 // sendID 发送 RFC 2971 ID 命令，规避网易系“未发送 ID 导致 SELECT 返回空/受限”的问题。
 func sendID(c *imapc.Client) {
 	cmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{
-		"name", "varmail", "version", "1.1.0", "vendor", "varmail",
+		"name", "moormail", "version", "1.1.0", "vendor", "moormail",
 	}}}
 	_, _ = c.Execute(cmd, responses.HandlerFunc(func(resp imap.Resp) error { return nil }))
 }

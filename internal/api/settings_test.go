@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"varmail/internal/config"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/store"
 )
 
 func newTestServer(t *testing.T, srv *Server) *httptest.Server {

@@ -17,10 +17,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"varmail/internal/config"
-	"varmail/internal/mail"
-	"varmail/internal/notify"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/mail"
+	"moormail/internal/notify"
+	"moormail/internal/store"
 )
 
 // RuntimeSettings 是可在前端设置中心修改的运行期配置（覆盖 .env 默认值并持久化到 SQLite）。
@@ -234,7 +234,7 @@ func csrfProtect(next http.Handler) http.Handler {
 		}
 		// 强制校验自定义请求头：跨站表单/简单请求无法携带自定义头，借此阻断
 		// 空 Origin/Referer 的 CSRF（旧逻辑在二者皆空时直接放行）。
-		if !strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Requested-With")), "Varmail") {
+		if !strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Requested-With")), "MoorMail") {
 			writeErr(w, http.StatusForbidden, "缺少防跨站请求头")
 			return
 		}
@@ -467,7 +467,7 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 	html := string(data)
 	// 用 <base> + <meta> 传递子路径，避免内联 <script>（可移除 CSP 的 script-src 'unsafe-inline'）。
 	html = strings.Replace(html, "<head>",
-		"<head>\n<base href=\""+s.basePath+"/\">\n<meta name=\"varmail-base\" content=\""+s.basePath+"\">", 1)
+		"<head>\n<base href=\""+s.basePath+"/\">\n<meta name=\"moormail-base\" content=\""+s.basePath+"\">", 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write([]byte(html))
 }

@@ -15,7 +15,7 @@ mkdir -p "$OUT/app" "$OUT/cmd"
 
 echo "[2/5] 编译静态二进制 (linux/amd64)"
 ( cd "$ROOT" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-  go build -trimpath -ldflags "-s -w" -o "$OUT/app/varmail" . )
+  go build -buildvcs=false -trimpath -ldflags "-s -w" -o "$OUT/app/moormail" . )
 
 echo "[3/5] 生成图标"
 python3 - "$OUT" <<'PY'
@@ -50,6 +50,6 @@ chmod +x "$OUT"/cmd/*
 mkdir -p "$OUT/app/data"
 
 echo "[5/5] 打包 .fpk"
-PKG="$ROOT/varmail_${VERSION}_${ARCH}.fpk"
+PKG="$ROOT/moormail_${VERSION}_${ARCH}.fpk"
 tar -czf "$PKG" -C "$OUT" .
 echo "完成：$PKG"

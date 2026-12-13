@@ -10,13 +10,13 @@ import (
 	"github.com/emersion/go-imap/client"
 	"github.com/emersion/go-imap/responses"
 
-	"varmail/internal/config"
-	"varmail/internal/store"
+	"moormail/internal/config"
+	"moormail/internal/store"
 )
 
 func main() {
 	cfg := config.Load()
-	st, err := store.Open(cfg.DataDir+"/varmail.db", cfg.Secret)
+	st, err := store.Open(cfg.DataDir+"/moormail.db", cfg.Secret)
 	if err != nil {
 		panic(err)
 	}
@@ -56,7 +56,7 @@ func main() {
 	fmt.Println("login OK")
 
 	// 发送 ID 命令（网易 126/163 需要）
-	idCmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{"name", "varmail", "version", "1.1.0", "vendor", "varmail"}}}
+	idCmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{"name", "moormail", "version", "1.1.0", "vendor", "moormail"}}}
 	if stt, err := c.Execute(idCmd, responses.HandlerFunc(func(resp imap.Resp) error { return nil })); err != nil {
 		fmt.Println("ID err:", err)
 	} else {

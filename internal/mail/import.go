@@ -9,7 +9,7 @@ import (
 
 	gmail "github.com/emersion/go-message/mail"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 // parseHeader 从原始报文解析头信息。

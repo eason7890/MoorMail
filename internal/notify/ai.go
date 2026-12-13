@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"varmail/internal/mail"
-	"varmail/internal/store"
+	"moormail/internal/mail"
+	"moormail/internal/store"
 )
 
 // MailInput 是送审的邮件内容。

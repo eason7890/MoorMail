@@ -1,8 +1,8 @@
 services:
-  varmail:
+  moormail:
     build: .
-    image: varmail:local
-    container_name: varmail
+    image: moormail:local
+    container_name: moormail
     restart: unless-stopped
     # 本机以宿主用户 UID/GID 运行，直接复用 ./data 权限（无需 chown 到 10001）。
     user: "1000:1000"
@@ -14,7 +14,7 @@ services:
       ADMIN_PASSWORD: change-me-please
       # 主密钥：留空=自动读取 /data/.secret（沿用现有加密数据，切勿随意更换）。
       # 若显式指定，必须与历史加密所用主密钥一致，否则旧账号密码将无法解密。
-      MAILHUB_SECRET: ""
+      MOORMAIL_SECRET: ""
       # 微软 OAuth2 应用 Client ID（Outlook 必须，其它邮箱可留空）
       MS_CLIENT_ID: ""
       MS_TENANT: common
@@ -37,7 +37,7 @@ services:
       # （容器内以 UID 10001 非 root 运行）；或改用命名卷避免权限问题。
       - ./data:/data
     healthcheck:
-      test: ["CMD", "/usr/local/bin/varmail", "-healthcheck"]
+      test: ["CMD", "/usr/local/bin/moormail", "-healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3

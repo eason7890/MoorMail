@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 const wecomBase = "https://qyapi.weixin.qq.com"

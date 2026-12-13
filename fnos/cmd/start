@@ -1,15 +1,15 @@
 #!/bin/bash
 # 启动服务
 APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PIDF="$APP_ROOT/app/varmail.pid"
+PIDF="$APP_ROOT/app/moormail.pid"
 
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
-  echo "[varmail] 已在运行 (PID $(cat "$PIDF"))"
+  echo "[moormail] 已在运行 (PID $(cat "$PIDF"))"
   exit 0
 fi
 
-export MAILHUB_DATA="$APP_ROOT/app/data"
-export MAILHUB_ADDR=":8080"
+export MOORMAIL_DATA="$APP_ROOT/app/data"
+export MOORMAIL_ADDR=":8080"
 if [ -f "$APP_ROOT/app/env" ]; then
   set -a
   # shellcheck disable=SC1091
@@ -21,6 +21,6 @@ fi
 export MEM_LIMIT_MB="${MEM_LIMIT_MB:-90}"
 export GOGC="${GOGC:-50}"
 
-nohup "$APP_ROOT/app/varmail" >> "$APP_ROOT/app/varmail.log" 2>&1 &
+nohup "$APP_ROOT/app/moormail" >> "$APP_ROOT/app/moormail.log" 2>&1 &
 echo $! > "$PIDF"
-echo "[varmail] 已启动 PID $(cat "$PIDF")，端口 8080"
+echo "[moormail] 已启动 PID $(cat "$PIDF")，端口 8080"

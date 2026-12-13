@@ -41,7 +41,7 @@
 
 - **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.1.0_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
 - **Docker**：`docker compose up -d --build`（见 `docker-compose.yml`）。
-- **单文件二进制**：`make build` 生成 `varmail`，`MAILHUB_DATA=./data ./varmail` 运行。
+- **单文件二进制**：`make build` 生成 `moormail`，`MOORMAIL_DATA=./data ./moormail` 运行。
 
 默认监听 `:8080`；首次启动用 `ADMIN_USER` / `ADMIN_PASSWORD` 创建管理员，登录后请尽快改密。
 
@@ -123,7 +123,7 @@
 ### 方式 A：Docker Compose（推荐）
 
 ```bash
-# 1) 先改 docker-compose.yml 里的 ADMIN_PASSWORD 和 MAILHUB_SECRET
+# 1) 先改 docker-compose.yml 里的 ADMIN_PASSWORD 和 MOORMAIL_SECRET
 docker compose up -d --build
 # 2) 打开 http://<你的IP>:8080 ，用 admin / 你设置的密码 登录
 ```
@@ -134,7 +134,7 @@ docker compose up -d --build
 
 ```bash
 make build
-MAILHUB_DATA=./data ADMIN_PASSWORD=你的密码 ./varmail
+MOORMAIL_DATA=./data ADMIN_PASSWORD=你的密码 ./moormail
 ```
 
 ### 方式 C：飞牛 fnOS 的 .fpk
@@ -142,7 +142,7 @@ MAILHUB_DATA=./data ADMIN_PASSWORD=你的密码 ./varmail
 ```bash
 # 需要本机具备 Go 与 python3
 ./fnos/build-fpk.sh
-# 生成 varmail_1.1.0_x86_64.fpk，在 fnOS 应用中心手动安装
+# 生成 moormail_1.1.0_x86_64.fpk，在 fnOS 应用中心手动安装
 ```
 
 > fnOS 官方新版本可能要求用 `fnpack` 打包：`fnos/build-fpk.sh` 已经生成标准 `build/` 目录（manifest、cmd、app），可直接交给 `fnpack pack`。manifest 字段以你当前 fnOS SDK 文档为准，可自行微调。
@@ -151,9 +151,9 @@ MAILHUB_DATA=./data ADMIN_PASSWORD=你的密码 ./varmail
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `MAILHUB_ADDR` | `:8080` | HTTP 监听地址 |
-| `MAILHUB_DATA` | `./data` | 数据目录（DB、附件、密钥） |
-| `MAILHUB_SECRET` | 自动生成 `.secret` | **加密账号密码的主密钥，务必固定**；换了旧密码/令牌将无法解密 |
+| `MOORMAIL_ADDR` | `:8080` | HTTP 监听地址 |
+| `MOORMAIL_DATA` | `./data` | 数据目录（DB、附件、密钥） |
+| `MOORMAIL_SECRET` | 自动生成 `.secret` | **加密账号密码的主密钥，务必固定**；换了旧密码/令牌将无法解密 |
 | `ADMIN_USER` | `admin` | 首个管理员用户名 |
 | `ADMIN_PASSWORD` | `admin` | 首个管理员密码（仅首次初始化） |
 | `MS_CLIENT_ID` | 空 | 微软 OAuth2 应用 Client ID（Outlook 必填） |
@@ -181,10 +181,10 @@ MAILHUB_DATA=./data ADMIN_PASSWORD=你的密码 ./varmail
 
 ## 七、数据与安全
 
-- 数据库：`$MAILHUB_DATA/varmail.db`；附件：`$MAILHUB_DATA/attach/`（哈希去重）；原始邮件：`$MAILHUB_DATA/eml/`；主密钥文件：`$MAILHUB_DATA/.secret`。
-- 账号密码 / OAuth 令牌用 AES-256-GCM 加密后入库，密钥由 `MAILHUB_SECRET`（或生成的 `.secret`）派生。
+- 数据库：`$MOORMAIL_DATA/moormail.db`；附件：`$MOORMAIL_DATA/attach/`（哈希去重）；原始邮件：`$MOORMAIL_DATA/eml/`；主密钥文件：`$MOORMAIL_DATA/.secret`。
+- 账号密码 / OAuth 令牌用 AES-256-GCM 加密后入库，密钥由 `MOORMAIL_SECRET`（或生成的 `.secret`）派生。
 - 服务默认纯 HTTP、非 root 运行；请勿把 8080 直接暴露到公网。
-- 备份：整个数据目录拷走即可；**务必连同 `.secret` / `MAILHUB_SECRET` 一起备份**，否则密码解不开。
+- 备份：整个数据目录拷走即可；**务必连同 `.secret` / `MOORMAIL_SECRET` 一起备份**，否则密码解不开。
 
 ## 八、REST API 概览
 

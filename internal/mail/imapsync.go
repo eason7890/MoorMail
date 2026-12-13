@@ -9,7 +9,7 @@ import (
 	"github.com/emersion/go-imap"
 	imapc "github.com/emersion/go-imap/client"
 
-	"varmail/internal/store"
+	"moormail/internal/store"
 )
 
 // newAppendLiteral 返回一个可被 io 正常读到 EOF 的 imap.Literal。

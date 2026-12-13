@@ -13,15 +13,15 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"varmail/internal/api"
-	"varmail/internal/config"
-	"varmail/internal/mail"
-	"varmail/internal/store"
+	"moormail/internal/api"
+	"moormail/internal/config"
+	"moormail/internal/mail"
+	"moormail/internal/store"
 )
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "-healthcheck" {
-		addr := os.Getenv("MAILHUB_ADDR")
+		addr := os.Getenv("MOORMAIL_ADDR")
 		if addr == "" {
 			addr = ":8080"
 		}
@@ -53,7 +53,7 @@ func main() {
 		debug.SetMemoryLimit(int64(cfg.MemLimitMB) << 20)
 	}
 
-	st, err := store.Open(cfg.DataDir+"/varmail.db", cfg.Secret)
+	st, err := store.Open(cfg.DataDir+"/moormail.db", cfg.Secret)
 	if err != nil {
 		log.Fatalf("打开数据库失败: %v", err)
 	}
