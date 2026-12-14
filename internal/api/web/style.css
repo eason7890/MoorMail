@@ -1249,3 +1249,31 @@ input, select, textarea { transition: border-color .15s, box-shadow .15s, backgr
 .sig-rich { min-height: 84px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--input-bg, #fff); font-size: 13px; line-height: 1.6; }
 .sig-rich:empty::before { content: attr(data-placeholder); color: var(--muted); }
 .sig-rich img { max-width: 100%; height: auto; }
+
+/* ===== 图片尺寸调节浮层 ===== */
+.img-resize-panel { position: fixed; z-index: 9999; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 8px 10px; width: 280px; font-size: 12px; }
+.img-resize-panel.hidden { display: none !important; }
+.img-resize-panel .irp-row { display: flex; align-items: center; gap: 8px; }
+.img-resize-panel .irp-row + .irp-row { margin-top: 8px; }
+.img-resize-panel .irp-label { color: var(--muted); white-space: nowrap; }
+.img-resize-panel #irp-range { flex: 1; }
+.img-resize-panel .irp-val { width: 42px; text-align: right; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.img-resize-panel .irp-presets { flex-wrap: wrap; gap: 6px; }
+.img-resize-panel .irp-presets button { border: 1px solid var(--border); background: var(--surface, #fff); color: var(--text); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 12px; }
+.img-resize-panel .irp-presets button:hover { border-color: var(--accent); color: var(--accent-ink); }
+.img-resize-panel .irp-del { margin-left: auto; color: var(--danger); border-color: var(--danger); }
+.sig-rich img.rte-img-selected, .rich-editor img.rte-img-selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ===== 图片拖拽缩放边框（Foxmail 风格） ===== */
+.img-handles { position: fixed; z-index: 9998; pointer-events: none; border: 1px dashed var(--accent); box-sizing: border-box; }
+.img-handles.hidden { display: none !important; }
+.img-handles .irp-h { position: absolute; width: 10px; height: 10px; background: var(--accent); border: 1px solid #fff; border-radius: 2px; pointer-events: auto; touch-action: none; }
+.img-handles .irp-h.nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.img-handles .irp-h.n  { left: calc(50% - 5px); top: -5px; cursor: ns-resize; }
+.img-handles .irp-h.ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.img-handles .irp-h.e  { right: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+.img-handles .irp-h.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.img-handles .irp-h.s  { left: calc(50% - 5px); bottom: -5px; cursor: ns-resize; }
+.img-handles .irp-h.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.img-handles .irp-h.w  { left: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+.img-handles .irp-size-label { position: absolute; left: 0; bottom: -20px; font-size: 11px; color: var(--accent-ink); background: var(--surface, #fff); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }

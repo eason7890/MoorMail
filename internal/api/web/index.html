@@ -607,6 +607,32 @@
   </div>
 </div>
 
+<div id="img-handles" class="img-handles hidden">
+  <span class="irp-h nw" data-h="nw"></span>
+  <span class="irp-h n" data-h="n"></span>
+  <span class="irp-h ne" data-h="ne"></span>
+  <span class="irp-h e" data-h="e"></span>
+  <span class="irp-h se" data-h="se"></span>
+  <span class="irp-h s" data-h="s"></span>
+  <span class="irp-h sw" data-h="sw"></span>
+  <span class="irp-h w" data-h="w"></span>
+  <span id="irp-size-label" class="irp-size-label"></span>
+</div>
+<div id="img-resize-panel" class="img-resize-panel hidden">
+  <div class="irp-row">
+    <span class="irp-label">图片宽度</span>
+    <input type="range" id="irp-range" min="10" max="100" step="5" value="100" />
+    <span id="irp-val" class="irp-val">100%</span>
+  </div>
+  <div class="irp-row irp-presets">
+    <button type="button" data-irp="25">25%</button>
+    <button type="button" data-irp="50">50%</button>
+    <button type="button" data-irp="75">75%</button>
+    <button type="button" data-irp="100">100%</button>
+    <button type="button" data-irp="orig">原始</button>
+    <button type="button" data-irp="del" class="irp-del">删除</button>
+  </div>
+</div>
 <div id="toast" class="toast hidden"></div>
 <script src="assets/app.js"></script>
 </body>

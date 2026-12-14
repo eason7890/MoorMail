@@ -169,6 +169,7 @@ async function enterApp() {
   await loadPresets();
   await loadAccounts();
   loadNotifyAIFlag();
+  initImageResizer();
   startEvents();
   startSyncPoll();
   initPWA();
@@ -1062,6 +1063,7 @@ async function openCompose(opts = {}) {
   renderAttachQueue();
   updateSigPreview();
   // 写邮件默认最大化打开（仍可用右上角 ⛶ 还原）
+  initImageResizer();
   const _composeCard = document.querySelector("#compose-modal .modal-card");
   if (_composeCard) _composeCard.classList.add("maximized");
   $("compose-modal").classList.remove("hidden");
@@ -1416,6 +1418,132 @@ async function addSigImages(files) {
     if (d) state.sigImages.push(d);
   }
   renderSigImages();
+}
+let _imgResizeBound = false, _imgResizeTarget = null, _imgResizeEditor = null, _imgDrag = null;
+function initImageResizer() {
+  if (_imgResizeBound) return;
+  _imgResizeBound = true;
+  ["sig-rich", "cmp-body"].forEach((id) => {
+    const el = $(id); if (!el) return;
+    el.addEventListener("click", (ev) => {
+      const t = ev.target;
+      if (t && t.tagName === "IMG") { ev.preventDefault(); openImgResize(t, el); }
+    });
+    el.addEventListener("scroll", () => {
+      const h = $("img-handles");
+      if (h && !h.classList.contains("hidden")) { positionImgPanel(); positionImgHandles(); }
+    });
+  });
+  bindImgHandles();
+  const panel = $("img-resize-panel"); if (!panel) return;
+  panel.addEventListener("mousedown", (e) => e.preventDefault());
+  $("irp-range").addEventListener("input", () => {
+    if (!_imgResizeTarget) return;
+    const v = Number($("irp-range").value);
+    applyImgWidth(v + "%");
+    $("irp-val").textContent = v + "%";
+    positionImgPanel(); positionImgHandles();
+  });
+  panel.querySelectorAll("[data-irp]").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (!_imgResizeTarget) return;
+      const v = b.dataset.irp;
+      if (v === "del") { _imgResizeTarget.remove(); closeImgResize(); return; }
+      if (v === "orig") { _imgResizeTarget.style.removeProperty("width"); _imgResizeTarget.style.removeProperty("max-width"); }
+      else { applyImgWidth(v + "%"); $("irp-range").value = v; $("irp-val").textContent = v + "%"; }
+      positionImgPanel(); positionImgHandles();
+    });
+  });
+  const handles = $("img-handles");
+  document.addEventListener("mousedown", (e) => {
+    if (panel.classList.contains("hidden")) return;
+    if (panel.contains(e.target) || (e.target && e.target.tagName === "IMG") || (handles && handles.contains(e.target))) return;
+    closeImgResize();
+  });
+  window.addEventListener("scroll", () => { if (!panel.classList.contains("hidden")) { positionImgPanel(); positionImgHandles(); } }, true);
+  window.addEventListener("resize", () => { if (!panel.classList.contains("hidden")) { positionImgPanel(); positionImgHandles(); } });
+}
+function bindImgHandles() {
+  const box = $("img-handles"); if (!box || box.dataset.bound) return;
+  box.dataset.bound = "1";
+  box.querySelectorAll("[data-h]").forEach((h) => h.addEventListener("pointerdown", startImgDrag));
+}
+function startImgDrag(e) {
+  e.preventDefault(); e.stopPropagation();
+  const img = _imgResizeTarget; if (!img) return;
+  const r = img.getBoundingClientRect();
+  const edW = (_imgResizeEditor && _imgResizeEditor.clientWidth) || 600;
+  _imgDrag = { dir: e.currentTarget.dataset.h, sx: e.clientX, sy: e.clientY, w: r.width, h: r.height, ar: r.width ? r.height / r.width : 1, edW };
+  document.body.style.userSelect = "none";
+  window.addEventListener("pointermove", onImgDragMove);
+  window.addEventListener("pointerup", endImgDrag, { once: true });
+}
+function onImgDragMove(e) {
+  if (!_imgDrag || !_imgResizeTarget) return;
+  const d = _imgDrag, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+  let nw = d.w;
+  switch (d.dir) {
+    case "e": case "ne": case "se": nw = d.w + dx; break;
+    case "w": case "nw": case "sw": nw = d.w - dx; break;
+    case "n": nw = d.w - dy * d.ar; break;
+    case "s": nw = d.w + dy * d.ar; break;
+  }
+  nw = Math.max(24, Math.min(nw, d.edW || 2000));
+  const img = _imgResizeTarget;
+  img.style.width = Math.round(nw) + "px";
+  img.style.maxWidth = "100%";
+  img.style.height = "auto";
+  img.removeAttribute("width"); img.removeAttribute("height");
+  let pct = Math.round((nw / (d.edW || 600)) * 100);
+  pct = Math.max(10, Math.min(100, pct));
+  $("irp-range").value = pct; $("irp-val").textContent = pct + "%";
+  positionImgPanel(); positionImgHandles();
+}
+function endImgDrag() {
+  _imgDrag = null;
+  document.body.style.userSelect = "";
+  window.removeEventListener("pointermove", onImgDragMove);
+}
+function openImgResize(img, editor) {
+  if (_imgResizeTarget && _imgResizeTarget !== img) _imgResizeTarget.classList.remove("rte-img-selected");
+  _imgResizeTarget = img; _imgResizeEditor = editor;
+  img.classList.add("rte-img-selected");
+  const w = (editor && editor.clientWidth) || 600;
+  let pct = Math.round((img.getBoundingClientRect().width / w) * 100);
+  pct = Math.max(10, Math.min(100, pct || 100));
+  $("irp-range").value = pct; $("irp-val").textContent = pct + "%";
+  $("img-resize-panel").classList.remove("hidden");
+  const handles = $("img-handles"); if (handles) handles.classList.remove("hidden");
+  positionImgPanel(); positionImgHandles();
+}
+function applyImgWidth(v) {
+  const img = _imgResizeTarget; if (!img) return;
+  img.style.width = v; img.style.maxWidth = "100%"; img.style.height = "auto";
+  img.removeAttribute("width"); img.removeAttribute("height");
+}
+function positionImgPanel() {
+  const img = _imgResizeTarget, p = $("img-resize-panel");
+  if (!img || !p) return;
+  const r = img.getBoundingClientRect();
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - 292);
+  let top = r.bottom + 28;
+  if (top + 120 > window.innerHeight) top = Math.max(8, r.top - 120);
+  p.style.left = left + "px"; p.style.top = top + "px";
+}
+function positionImgHandles() {
+  const img = _imgResizeTarget, box = $("img-handles");
+  if (!img || !box || box.classList.contains("hidden")) return;
+  const r = img.getBoundingClientRect();
+  box.style.left = r.left + "px"; box.style.top = r.top + "px";
+  box.style.width = r.width + "px"; box.style.height = r.height + "px";
+  const lbl = $("irp-size-label");
+  if (lbl) lbl.textContent = Math.round(r.width) + " × " + Math.round(r.height) + " px";
+}
+function closeImgResize() {
+  if (_imgResizeTarget) _imgResizeTarget.classList.remove("rte-img-selected");
+  _imgResizeTarget = null;
+  const p = $("img-resize-panel"); if (p) p.classList.add("hidden");
+  const h = $("img-handles"); if (h) h.classList.add("hidden");
 }
 async function ensureTemplates() {
   if (state.templatesLoaded) return;

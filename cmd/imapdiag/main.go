@@ -56,7 +56,7 @@ func main() {
 	fmt.Println("login OK")
 
 	// 发送 ID 命令（网易 126/163 需要）
-	idCmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{"name", "moormail", "version", "1.2.3", "vendor", "moormail"}}}
+	idCmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{"name", "moormail", "version", "2.0.1", "vendor", "moormail"}}}
 	if stt, err := c.Execute(idCmd, responses.HandlerFunc(func(resp imap.Resp) error { return nil })); err != nil {
 		fmt.Println("ID err:", err)
 	} else {

@@ -37,7 +37,7 @@ type RuntimeSettings struct {
 	BackupKeep           int
 }
 
-const AppVersion = "1.2.3"
+const AppVersion = "2.0.1"
 
 //go:embed web/*
 var webFS embed.FS

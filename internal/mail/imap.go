@@ -344,7 +344,10 @@ func syncFolder(c *imapc.Client, acc *store.Account, st *store.Store, folderID i
 	}
 
 	section := &imap.BodySectionName{}
-	items := []imap.FetchItem{imap.FetchEnvelope, imap.FetchFlags, imap.FetchUid, imap.FetchRFC822Size, section.FetchItem()}
+	// 说明：不请求 ENVELOPE。部分企业邮（如腾讯 exmail）返回的 ENVELOPE 字段不完整，
+	// go-imap 解析会报 “ENVELOPE doesn't contain 10 fields” 并中断整个文件夹同步；
+	// 改为只用 UID/Flags/Size + 正文，主题/收发件人/日期由本地 parseHeader 解析。
+	items := []imap.FetchItem{imap.FetchFlags, imap.FetchUid, imap.FetchRFC822Size, section.FetchItem()}
 	if opt.Progress != nil {
 		opt.Progress(path, 0, int(mbox.Messages))
 	}
@@ -392,8 +395,12 @@ func syncFolder(c *imapc.Client, acc *store.Account, st *store.Store, folderID i
 			}
 		}
 	} else {
-		// 增量：若无新邮件（UidNext <= lastUID+1）直接跳过，避免每次重复下载最新一封
-		if mbox.UidNext > 0 && lastUID+1 >= mbox.UidNext {
+		// 增量：若无新邮件（UidNext <= lastUID+1 且远端数量未增长）直接跳过，避免重复下载。
+		// 注意：部分自建/企业邮件服务器 SELECT 返回的 UIDNEXT 会滞后甚至恒为旧值，
+		// 若只看 UIDNEXT 会误判「没有新邮件」，导致新收件永远同步不下来；
+		// 因此必须同时对比远端邮件总数 mbox.Messages 与本地 folder.Total。
+		localCount := st.CountFolderMessages(folderID)
+		if mbox.UidNext > 0 && lastUID+1 >= mbox.UidNext && int(mbox.Messages) <= localCount {
 			st.UpdateFolderSync(folderID, mbox.UidValidity, lastUID, int(mbox.Messages))
 			return 0, nil
 		}
@@ -419,6 +426,42 @@ func syncFolder(c *imapc.Client, acc *store.Account, st *store.Store, folderID i
 		}
 		if err := <-done; err != nil {
 			return count, err
+		}
+		// 兜底：远端总数增长但 UID 增量没抓到（UIDNEXT 滞后/UID 不连续/服务端异常），
+		// 按序列补抓最近一小段，靠 (account,folder,uid) 唯一约束自动去重。
+		localCount = st.CountFolderMessages(folderID)
+		if count == 0 && int(mbox.Messages) > localCount {
+			delta := int(mbox.Messages) - localCount
+			n := delta + 5
+			if n < 10 {
+				n = 10
+			}
+			if n > 100 {
+				n = 100
+			}
+			startSeq := int(mbox.Messages) - n + 1
+			if startSeq < 1 {
+				startSeq = 1
+			}
+			fseq := new(imap.SeqSet)
+			fseq.AddRange(uint32(startSeq), mbox.Messages)
+			fm := make(chan *imap.Message, 1)
+			fdone := make(chan error, 1)
+			go func() { fdone <- c.Fetch(fseq, items, fm) }()
+			for msg := range fm {
+				if msg.Uid > maxUID {
+					maxUID = msg.Uid
+				}
+				if nm, ok := storeOneMessage(st, acc, folderID, section, msg, opt); ok {
+					count++
+					if opt.OnNewMessage != nil && folder != nil {
+						opt.OnNewMessage(acc, folder, nm)
+					}
+				}
+			}
+			if err := <-fdone; err != nil {
+				return count, err
+			}
 		}
 	}
 
@@ -498,6 +541,21 @@ func storeOneMessage(st *store.Store, acc *store.Account, folderID int64, sectio
 	hdr := make([]byte, 64<<10)
 	n, _ := io.ReadFull(f, hdr)
 	headerText := hdr[:n]
+	// 用本地 Header 解析补齐主题/收发件人/日期/Message-ID（不依赖服务器 ENVELOPE，
+	// 规避腾讯企业邮等返回不完整 ENVELOPE 导致整文件夹同步中断）。
+	if hm := parseHeader(headerText); hm != nil {
+		m.Subject = hm.Subject
+		m.FromName = hm.FromName
+		m.FromAddr = hm.FromAddr
+		m.ToAddrs = hm.ToAddrs
+		m.CcAddrs = hm.CcAddrs
+		if hm.MessageID != "" {
+			m.MessageID = hm.MessageID
+		}
+		if hm.Date > 0 {
+			m.Date = hm.Date
+		}
+	}
 	if h := extractHeader(headerText, "In-Reply-To"); h != "" {
 		m.InReplyTo = h
 	}
@@ -841,13 +899,16 @@ func TestIMAPLogin(acc *store.Account, plainPass string) error {
 	return nil
 }
 
-// neteaseHost 判断是否网易系邮箱（126/163/yeah/188），这类服务器需先发 ID 命令。
+// neteaseHost 判断是否为需要先发送 IMAP ID 命令的中文邮件服务商：
+// 网易系（126/163/yeah/188）与腾讯系（QQ / 腾讯企业邮 exmail.qq.com）。
+// 这些服务器不发送 ID 时可能限制登录、只返回部分邮件或出现「Unsafe Login」。
 func neteaseHost(host string) bool {
 	h := strings.ToLower(host)
 	switch {
 	case strings.HasSuffix(h, ".126.com"), strings.HasSuffix(h, ".163.com"),
 		strings.HasSuffix(h, ".yeah.net"), strings.HasSuffix(h, ".188.com"),
-		h == "imap.126.com", h == "imap.163.com":
+		strings.HasSuffix(h, ".qq.com"), h == "imap.126.com", h == "imap.163.com",
+		h == "imap.qq.com", h == "imap.exmail.qq.com":
 		return true
 	}
 	return false
@@ -856,7 +917,7 @@ func neteaseHost(host string) bool {
 // sendID 发送 RFC 2971 ID 命令，规避网易系“未发送 ID 导致 SELECT 返回空/受限”的问题。
 func sendID(c *imapc.Client) {
 	cmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{
-		"name", "moormail", "version", "1.2.3", "vendor", "moormail",
+		"name", "moormail", "version", "2.0.1", "vendor", "moormail",
 	}}}
 	_, _ = c.Execute(cmd, responses.HandlerFunc(func(resp imap.Resp) error { return nil }))
 }
