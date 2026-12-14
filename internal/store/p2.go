@@ -104,14 +104,14 @@ func (s *Store) UpdateAccount(a *Account, newPlainPass string) error {
 		if err != nil {
 			return err
 		}
-		_, err = s.db.Exec(`UPDATE accounts SET name=?,email=?,provider=?,imap_host=?,imap_port=?,imap_ssl=?,smtp_host=?,smtp_port=?,smtp_ssl=?,username=?,auth_type=?,color=?,proxy=?,signature=?,pw_enc=? WHERE id=?`,
+		_, err = s.db.Exec(`UPDATE accounts SET name=?,email=?,provider=?,imap_host=?,imap_port=?,imap_ssl=?,smtp_host=?,smtp_port=?,smtp_ssl=?,username=?,auth_type=?,color=?,proxy=?,signature=?,signature_html=?,pw_enc=? WHERE id=?`,
 			a.Name, a.Email, a.Provider, a.IMAPHost, a.IMAPPort, b2i(a.IMAPSSL), a.SMTPHost, a.SMTPPort, b2i(a.SMTPSSL),
-			a.Username, a.AuthType, a.Color, a.Proxy, a.Signature, enc, a.ID)
+			a.Username, a.AuthType, a.Color, a.Proxy, a.Signature, a.SignatureHTML, enc, a.ID)
 		return err
 	}
-	_, err := s.db.Exec(`UPDATE accounts SET name=?,email=?,provider=?,imap_host=?,imap_port=?,imap_ssl=?,smtp_host=?,smtp_port=?,smtp_ssl=?,username=?,auth_type=?,color=?,proxy=?,signature=? WHERE id=?`,
+	_, err := s.db.Exec(`UPDATE accounts SET name=?,email=?,provider=?,imap_host=?,imap_port=?,imap_ssl=?,smtp_host=?,smtp_port=?,smtp_ssl=?,username=?,auth_type=?,color=?,proxy=?,signature=?,signature_html=? WHERE id=?`,
 		a.Name, a.Email, a.Provider, a.IMAPHost, a.IMAPPort, b2i(a.IMAPSSL), a.SMTPHost, a.SMTPPort, b2i(a.SMTPSSL),
-		a.Username, a.AuthType, a.Color, a.Proxy, a.Signature, a.ID)
+		a.Username, a.AuthType, a.Color, a.Proxy, a.Signature, a.SignatureHTML, a.ID)
 	return err
 }
 

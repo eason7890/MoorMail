@@ -635,7 +635,8 @@ func (s *Server) handleUpdateSignature(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Signature string `json:"signature"`
+		Signature     string `json:"signature"`
+		SignatureHTML string `json:"signatureHtml"`
 	}
 	if err := readJSON(w, r, &req); err != nil {
 		writeErr(w, 400, "参数错误")
@@ -645,7 +646,7 @@ func (s *Server) handleUpdateSignature(w http.ResponseWriter, r *http.Request) {
 		denyOwnership(w)
 		return
 	}
-	if err := s.st.UpdateAccountSignature(id, req.Signature); err != nil {
+	if err := s.st.UpdateAccountSignatureFull(id, req.Signature, req.SignatureHTML); err != nil {
 		writeInternalErr(w, err)
 		return
 	}
@@ -1098,7 +1099,7 @@ func (s *Server) handleTestAccount(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 200, map[string]any{"ok": false, "error": "账号不存在"})
 			return
 		}
-		acc = &store.Account{ID: existing.ID, UserID: existing.UserID, Signature: existing.Signature}
+		acc = &store.Account{ID: existing.ID, UserID: existing.UserID, Signature: existing.Signature, SignatureHTML: existing.SignatureHTML}
 		fillAccountFromReq(acc, req)
 		if acc.AuthType == "oauth2" {
 			acc.AccessToken = existing.AccessToken
@@ -1167,7 +1168,7 @@ func (s *Server) handleUpdateAccount(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "参数错误")
 		return
 	}
-	acc := &store.Account{ID: existing.ID, UserID: existing.UserID, Signature: existing.Signature}
+	acc := &store.Account{ID: existing.ID, UserID: existing.UserID, Signature: existing.Signature, SignatureHTML: existing.SignatureHTML}
 	fillAccountFromReq(acc, req)
 	if acc.AuthType == "cf_temp" {
 		if acc.Email == "" || acc.IMAPHost == "" {

@@ -1237,3 +1237,10 @@ input, select, textarea { transition: border-color .15s, box-shadow .15s, backgr
 @media (max-width: 760px) {
   .read-actions .ra-translate { height: 28px; }
 }
+
+/* ===== 签名图片 ===== */
+.sig-tools { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.sig-img-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sig-thumb { position: relative; display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: var(--surface-2, #f5f5f5); }
+.sig-thumb img { max-height: 64px; max-width: 140px; border-radius: 5px; display: block; }
+.sig-thumb button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: none; background: var(--danger); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }

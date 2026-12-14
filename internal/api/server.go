@@ -37,7 +37,7 @@ type RuntimeSettings struct {
 	BackupKeep           int
 }
 
-const AppVersion = "1.2.1"
+const AppVersion = "1.2.2"
 
 //go:embed web/*
 var webFS embed.FS
@@ -86,6 +86,12 @@ func New(cfg *config.Config, st *store.Store) *Server {
 	s.settings.Store(defaultRuntimeSettings(cfg))
 	s.loadPersistedSettings()
 	s.routes()
+	// 后台回填历史附件缺失的 Content-ID（修复企业邮件内联签名/logo 图片不显示）。
+	go func() {
+		if n, err := mail.BackfillAttachmentCIDs(st, cfg.DataDir, 3000); err == nil && n > 0 {
+			log.Printf("已回填 %d 个内联图片 Content-ID", n)
+		}
+	}()
 	return s
 }
 

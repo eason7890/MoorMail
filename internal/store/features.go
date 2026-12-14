@@ -93,6 +93,12 @@ func (s *Store) UpdateAccountSignature(id int64, sig string) error {
 	return err
 }
 
+// UpdateAccountSignatureFull 同时保存纯文本签名与含内嵌图片的 HTML 签名。
+func (s *Store) UpdateAccountSignatureFull(id int64, sig, html string) error {
+	_, err := s.db.Exec(`UPDATE accounts SET signature=?, signature_html=? WHERE id=?`, sig, html, id)
+	return err
+}
+
 // ---------- 规则 ----------
 
 func (s *Store) ListRules() ([]Rule, error) {

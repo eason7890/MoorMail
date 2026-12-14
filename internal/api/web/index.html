@@ -336,6 +336,12 @@
           <h4>账号签名（写信自动附带）</h4>
           <label>账号<select id="sig-account"></select></label>
           <textarea id="sig-text" rows="3" placeholder="例如：—— 张三 · 某某公司 · 电话 138..."></textarea>
+          <div class="sig-tools">
+            <input type="file" id="sig-img" accept="image/*" multiple class="hidden" />
+            <button id="sig-img-add" class="btn small" type="button">＋ 插入图片</button>
+            <span class="hint">自动压缩，最多 3 张；发送时内嵌到邮件中（不依赖外链）</span>
+          </div>
+          <div id="sig-img-preview" class="sig-img-preview"></div>
           <button id="sig-save" class="btn small">保存签名</button>
         </section>
         <section class="st-panel hidden" data-tab-panel="automation">

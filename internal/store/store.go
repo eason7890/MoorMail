@@ -21,28 +21,29 @@ type User struct {
 }
 
 type Account struct {
-	ID           int64  `json:"id"`
-	UserID       int64  `json:"-"`
-	Name         string `json:"name"`
-	Email        string `json:"email"`
-	Provider     string `json:"provider"`
-	IMAPHost     string `json:"imapHost"`
-	IMAPPort     int    `json:"imapPort"`
-	IMAPSSL      bool   `json:"imapSSL"`
-	SMTPHost     string `json:"smtpHost"`
-	SMTPPort     int    `json:"smtpPort"`
-	SMTPSSL      bool   `json:"smtpSSL"`
-	Username     string `json:"username"`
-	AuthType     string `json:"authType"`
-	Color        string `json:"color"`
-	Proxy        string `json:"proxy"`
-	Signature    string `json:"signature"`
-	PasswordEnc  string `json:"-"`
-	AccessToken  string `json:"-"`
-	RefreshToken string `json:"-"`
-	TokenExpiry  int64  `json:"-"`
-	CreatedAt    int64  `json:"createdAt"`
-	Unread       int    `json:"unread"`
+	ID            int64  `json:"id"`
+	UserID        int64  `json:"-"`
+	Name          string `json:"name"`
+	Email         string `json:"email"`
+	Provider      string `json:"provider"`
+	IMAPHost      string `json:"imapHost"`
+	IMAPPort      int    `json:"imapPort"`
+	IMAPSSL       bool   `json:"imapSSL"`
+	SMTPHost      string `json:"smtpHost"`
+	SMTPPort      int    `json:"smtpPort"`
+	SMTPSSL       bool   `json:"smtpSSL"`
+	Username      string `json:"username"`
+	AuthType      string `json:"authType"`
+	Color         string `json:"color"`
+	Proxy         string `json:"proxy"`
+	Signature     string `json:"signature"`
+	SignatureHTML string `json:"signatureHtml"`
+	PasswordEnc   string `json:"-"`
+	AccessToken   string `json:"-"`
+	RefreshToken  string `json:"-"`
+	TokenExpiry   int64  `json:"-"`
+	CreatedAt     int64  `json:"createdAt"`
+	Unread        int    `json:"unread"`
 }
 
 type Folder struct {
@@ -222,6 +223,7 @@ CREATE TABLE IF NOT EXISTS contacts (
 	for _, c := range []struct{ table, col, typ string }{
 		{"accounts", "proxy", "TEXT"},
 		{"accounts", "signature", "TEXT"},
+		{"accounts", "signature_html", "TEXT"},
 		{"accounts", "last_error", "TEXT"},
 		{"accounts", "sort_order", "INTEGER DEFAULT 0"},
 		{"messages", "labels", "TEXT"},
@@ -383,15 +385,15 @@ func b2i(b bool) int {
 	return 0
 }
 
-const accCols = `id,user_id,name,email,provider,imap_host,imap_port,imap_ssl,smtp_host,smtp_port,smtp_ssl,username,pw_enc,auth_type,color,access_token,refresh_token,token_expiry,created_at,proxy,signature`
+const accCols = `id,user_id,name,email,provider,imap_host,imap_port,imap_ssl,smtp_host,smtp_port,smtp_ssl,username,pw_enc,auth_type,color,access_token,refresh_token,token_expiry,created_at,proxy,signature,signature_html`
 
 func (s *Store) scanAccount(sc interface{ Scan(...any) error }) (*Account, error) {
 	a := &Account{}
 	var imapSSL, smtpSSL int
-	var prov, host1, host2, user, enc, auth, color, at, rt, proxy, sig sql.NullString
+	var prov, host1, host2, user, enc, auth, color, at, rt, proxy, sig, sigHTML sql.NullString
 	var tp sql.NullInt64
 	err := sc.Scan(&a.ID, &a.UserID, &a.Name, &a.Email, &prov, &host1, &a.IMAPPort, &imapSSL,
-		&host2, &a.SMTPPort, &smtpSSL, &user, &enc, &auth, &color, &at, &rt, &tp, &a.CreatedAt, &proxy, &sig)
+		&host2, &a.SMTPPort, &smtpSSL, &user, &enc, &auth, &color, &at, &rt, &tp, &a.CreatedAt, &proxy, &sig, &sigHTML)
 	if err != nil {
 		return nil, err
 	}
@@ -407,6 +409,7 @@ func (s *Store) scanAccount(sc interface{ Scan(...any) error }) (*Account, error
 	a.TokenExpiry = tp.Int64
 	a.Proxy = proxy.String
 	a.Signature = sig.String
+	a.SignatureHTML = sigHTML.String
 	a.IMAPSSL = imapSSL == 1
 	a.SMTPSSL = smtpSSL == 1
 	return a, nil

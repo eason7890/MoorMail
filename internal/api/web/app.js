@@ -879,12 +879,25 @@ function quoteBody(m) {
 }
 function renderHtmlInto(body, html, m) {
   const cidMap = {};
+  const byName = {};
   (m.attachments || []).forEach((a) => {
     if (a.cid) { const k = String(a.cid).replace(/[<>]/g, "").toLowerCase(); cidMap[k] = a.id; }
+    if (a.filename) {
+      const f = String(a.filename).toLowerCase();
+      byName[f] = a.id;
+      const base = f.replace(/\.[a-z0-9]+$/, "");
+      if (!(base in byName)) byName[base] = a.id;
+    }
   });
   let h = html.replace(/cid:([^"'\s>)]+)/gi, (whole, id) => {
-    const key = decodeURIComponent(String(id).replace(/[<>]/g, "")).toLowerCase();
-    return cidMap[key] ? apiUrl("/api/attachments/" + cidMap[key] + "?inline=1") : whole;
+    let key = String(id).replace(/[<>]/g, "").toLowerCase();
+    try { key = decodeURIComponent(key); } catch (e) {}
+    if (cidMap[key]) return apiUrl("/api/attachments/" + cidMap[key] + "?inline=1");
+    // 回退：按文件名/基名匹配（兼容历史邮件缺 Content-ID 的内联签名图片）
+    const noAt = key.split("@")[0];
+    const cands = [noAt, noAt.replace(/\.[a-z0-9]+$/, "")];
+    for (const c of cands) { if (byName[c]) return apiUrl("/api/attachments/" + byName[c] + "?inline=1"); }
+    return whole;
   });
   // 远程资源检测：img/srcset/source/video/poster/background 以及 CSS url(//...) 均视为远程。
   const remoteAttr = /\s(?:srcset|poster|background)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i.test(h);
@@ -1061,8 +1074,10 @@ async function sendMail() {
   const cc = chipGet("cc"), bcc = chipGet("bcc");
   let text = composeText(), html = composeHTML();
   if ($("cmp-sig-toggle") && $("cmp-sig-toggle").checked) {
-    const sig = signatureFor($("cmp-account").value);
-    if (sig && !text.includes(sig.trim())) { text = text.replace(/\s*$/, "") + sig; html = html + `<div class="sig">` + esc(sig).replace(/\n/g, "<br>") + `</div>`; }
+    const sigText = signatureFor($("cmp-account").value);
+    const sigHtml = signatureHtmlFor($("cmp-account").value);
+    if (sigText && !text.includes(sigText.trim())) text = text.replace(/\s*$/, "") + sigText;
+    if (sigHtml && html.indexOf(sigHtml) === -1) html = html + `<div class="sig">` + sigHtml + `</div>`;
   }
   const files = state.composeFiles || [];
   const forwardAtts = state.forwardAtts || [];
@@ -1369,6 +1384,39 @@ function signatureFor(accountId) {
   const a = state.accounts.find((x) => String(x.id) === String(accountId));
   return a && a.signature ? "\n\n" + a.signature : "";
 }
+function signatureHtmlFor(accountId) {
+  const a = state.accounts.find((x) => String(x.id) === String(accountId));
+  if (!a) return "";
+  if (a.signatureHtml) return a.signatureHtml;
+  return a.signature ? esc(a.signature).replace(/\n/g, "<br>") : "";
+}
+function sigImagesFromHtml(html) {
+  const out = []; const re = /<img[^>]+src=["'](data:image\/[^"']+)["']/gi; let m;
+  while ((m = re.exec(html || ""))) out.push(m[1]);
+  return out;
+}
+function loadSigEditor(a) {
+  state.sigImages = a ? sigImagesFromHtml(a.signatureHtml || "") : [];
+  $("sig-text").value = (a && a.signature) || "";
+  renderSigImages();
+}
+function renderSigImages() {
+  const box = $("sig-img-preview"); if (!box) return;
+  if (!state.sigImages || !state.sigImages.length) { box.innerHTML = ""; return; }
+  box.innerHTML = state.sigImages.map((src, i) => `<span class="sig-thumb"><img src="${src}" alt=""/><button type="button" data-si="${i}" title="移除">×</button></span>`).join("");
+  box.querySelectorAll("[data-si]").forEach((b) => { b.onclick = () => { state.sigImages.splice(Number(b.dataset.si), 1); renderSigImages(); }; });
+}
+async function addSigImages(files) {
+  if (!files || !files.length) return;
+  const room = 3 - (state.sigImages || []).length;
+  if (room <= 0) { toast("最多 3 张签名图片", true); return; }
+  for (const f of Array.from(files).slice(0, room)) {
+    if (!/^image\//.test(f.type)) continue;
+    const d = await compressImage(f, 720, "image/jpeg", 0.82);
+    if (d) state.sigImages.push(d);
+  }
+  renderSigImages();
+}
 async function ensureTemplates() {
   if (state.templatesLoaded) return;
   try { state.templates = await api("/api/templates"); state.templatesLoaded = true; }
@@ -1407,8 +1455,10 @@ function bindSettingsOnce() {
   $("settings-add-account").onclick = () => { $("settings-modal").classList.add("hidden"); openAccountModal(); };
   $("sig-account").onchange = () => {
     const a = state.accounts.find((x) => String(x.id) === $("sig-account").value);
-    $("sig-text").value = (a && a.signature) || "";
+    loadSigEditor(a);
   };
+  const sigAdd = $("sig-img-add"); if (sigAdd) sigAdd.onclick = () => $("sig-img").click();
+  const sigFile = $("sig-img"); if (sigFile) sigFile.onchange = async () => { await addSigImages(sigFile.files); sigFile.value = ""; };
   $("sig-save").onclick = saveSignature;
   $("rule-add").onclick = addRule;
   $("tpl-add").onclick = addTemplate;
@@ -1483,7 +1533,7 @@ function renderSettingsAccounts() {
   el.querySelectorAll("[data-sa-sync]").forEach((b) => (b.onclick = async () => { try { const r = await api("/api/accounts/" + b.dataset.saSync + "/sync", { method: "POST" }); toast("同步完成：" + (r.messages || 0) + " 封新邮件"); loadAccounts(); } catch (e) { toast(e.message, true); } }));
   el.querySelectorAll("[data-sa-del]").forEach((b) => (b.onclick = async () => { await deleteAccount(Number(b.dataset.saDel)); renderSettingsAccounts(); }));
   const sel = $("sig-account");
-  if (sel) { sel.innerHTML = settingsAccountOptions(); const first = state.accounts[0]; $("sig-text").value = (first && first.signature) || ""; }
+  if (sel) { sel.innerHTML = settingsAccountOptions(); const first = state.accounts[0]; loadSigEditor(first); }
 }
 function syncAppearanceUI() {
   $("pref-html-dark").checked = state.htmlDark !== false;
@@ -1711,10 +1761,15 @@ async function loadToolsData() {
 
 async function saveSignature() {
   const id = $("sig-account").value;
+  const text = $("sig-text").value;
+  let html = text.trim() ? esc(text).replace(/\n/g, "<br>") : "";
+  if (state.sigImages && state.sigImages.length) {
+    html += state.sigImages.map((src) => `<img src="${src}" style="max-width:100%;height:auto;display:block;margin-top:6px" />`).join("");
+  }
   try {
-    await api("/api/accounts/" + id + "/signature", { method: "POST", body: JSON.stringify({ signature: $("sig-text").value }) });
+    await api("/api/accounts/" + id + "/signature", { method: "POST", body: JSON.stringify({ signature: text, signatureHtml: html }) });
     const a = state.accounts.find((x) => String(x.id) === id);
-    if (a) a.signature = $("sig-text").value;
+    if (a) { a.signature = text; a.signatureHtml = html; }
     toast("签名已保存");
   } catch (e) { toast(e.message, true); }
 }
@@ -2364,9 +2419,14 @@ async function insertImageFile(file) { if (!file) return; const d = await compre
 
 function updateSigPreview() {
   const el = $("cmp-sig-preview"); if (!el) return;
-  const s = signatureFor($("cmp-account").value || "");
-  if (s && s.trim()) { el.textContent = "签名：" + s.trim().replace(/\n+/g, " "); el.classList.remove("hidden"); }
-  else { el.textContent = ""; el.classList.add("hidden"); }
+  const id = $("cmp-account").value || "";
+  const a = state.accounts.find((x) => String(x.id) === String(id));
+  const text = (a && a.signature) || "";
+  const imgs = a && a.signatureHtml ? (a.signatureHtml.match(/<img/gi) || []).length : 0;
+  if ((text && text.trim()) || imgs) {
+    el.textContent = "签名：" + (text.trim().replace(/\n+/g, " ") || "（图片签名）") + (imgs ? `（含 ${imgs} 张图片）` : "");
+    el.classList.remove("hidden");
+  } else { el.textContent = ""; el.classList.add("hidden"); }
 }
 
 const COMPOSE_CACHE = "moormail-compose-draft";

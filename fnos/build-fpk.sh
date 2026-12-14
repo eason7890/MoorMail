@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/fnos/build"
-VERSION="1.2.1"
+VERSION="1.2.2"
 ARCH="x86_64"
 
 echo "[1/5] 清理并创建构建目录"
