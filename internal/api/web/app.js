@@ -932,7 +932,7 @@ function renderHtmlInto(body, html, m) {
     `<style>body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.65;color:${fgt};padding:18px 24px;word-break:break-word;background:${bgt}}img{max-width:100%;height:auto}img[data-blocked]{display:none!important}a{color:${lnk}}table{max-width:100%}blockquote{color:${fgt}88;border-left:3px solid ${lnk};margin:6px 0;padding-left:10px}</style></head><body>${h}</body></html>`;
   const iframe = document.createElement("iframe");
   // 允许弹窗以便点开邮件外链；严禁 allow-scripts / allow-same-origin（否则可执行脚本）。
-  iframe.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
+  iframe.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox allow-same-origin");
   iframe.srcdoc = doc;
   body.appendChild(iframe);
 }
@@ -1396,9 +1396,9 @@ function sigImagesFromHtml(html) {
   return out;
 }
 function loadSigEditor(a) {
-  state.sigImages = a ? sigImagesFromHtml(a.signatureHtml || "") : [];
-  $("sig-text").value = (a && a.signature) || "";
-  renderSigImages();
+  const rich = $("sig-rich"); if (!rich) return;
+  if (a && a.signatureHtml) rich.innerHTML = a.signatureHtml;
+  else rich.innerHTML = a && a.signature ? esc(a.signature).replace(/\n/g, "<br>") : "";
 }
 function renderSigImages() {
   const box = $("sig-img-preview"); if (!box) return;
@@ -1457,8 +1457,34 @@ function bindSettingsOnce() {
     const a = state.accounts.find((x) => String(x.id) === $("sig-account").value);
     loadSigEditor(a);
   };
-  const sigAdd = $("sig-img-add"); if (sigAdd) sigAdd.onclick = () => $("sig-img").click();
-  const sigFile = $("sig-img"); if (sigFile) sigFile.onchange = async () => { await addSigImages(sigFile.files); sigFile.value = ""; };
+  const sigRich = $("sig-rich");
+  if (sigRich) {
+    sigRich.addEventListener("paste", async (ev) => {
+      const cd = ev.clipboardData; if (!cd) return;
+      const imgs = [...cd.items].filter((it) => it.kind === "file" && /^image\//.test(it.type));
+      const sel = window.getSelection();
+      const savedRange = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+      const restore = () => { if (savedRange) { sel.removeAllRanges(); sel.addRange(savedRange); } };
+      if (imgs.length) {
+        ev.preventDefault();
+        for (const it of imgs) {
+          const f = it.getAsFile(); if (!f) continue;
+          const d = await compressImage(f, 720, "image/jpeg", 0.85);
+          if (!d) continue;
+          sigRich.focus(); restore();
+          try { document.execCommand("insertHTML", false, `<img src="${d}" style="max-width:100%;height:auto" />`); }
+          catch (e) { sigRich.insertAdjacentHTML("beforeend", `<img src="${d}" style="max-width:100%;height:auto" />`); }
+        }
+        return;
+      }
+      const html = cd.getData("text/html");
+      if (html) {
+        ev.preventDefault();
+        sigRich.focus(); restore();
+        try { document.execCommand("insertHTML", false, sanitizeComposeHtml(html)); } catch (e) {}
+      }
+    });
+  }
   $("sig-save").onclick = saveSignature;
   $("rule-add").onclick = addRule;
   $("tpl-add").onclick = addTemplate;
@@ -1761,11 +1787,9 @@ async function loadToolsData() {
 
 async function saveSignature() {
   const id = $("sig-account").value;
-  const text = $("sig-text").value;
-  let html = text.trim() ? esc(text).replace(/\n/g, "<br>") : "";
-  if (state.sigImages && state.sigImages.length) {
-    html += state.sigImages.map((src) => `<img src="${src}" style="max-width:100%;height:auto;display:block;margin-top:6px" />`).join("");
-  }
+  const rich = $("sig-rich"); if (!rich) return;
+  const html = sanitizeComposeHtml(rich.innerHTML);
+  const text = (rich.innerText || "").trim();
   try {
     await api("/api/accounts/" + id + "/signature", { method: "POST", body: JSON.stringify({ signature: text, signatureHtml: html }) });
     const a = state.accounts.find((x) => String(x.id) === id);

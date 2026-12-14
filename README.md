@@ -39,7 +39,7 @@
 
 ## 下载 / 安装
 
-- **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.2.2_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
+- **飞牛 fnOS**：从 [Releases](https://github.com/eason7890/MoorMail/releases) 下载 `MoorMail_1.2.3_x86_64.fpk`，在 fnOS「应用中心 → 手动安装」上传即可。
 - **Docker**：`docker compose up -d --build`（见 `docker-compose.yml`）。
 - **单文件二进制**：`make build` 生成 `moormail`，`MOORMAIL_DATA=./data ./moormail` 运行。
 
@@ -142,7 +142,7 @@ MOORMAIL_DATA=./data ADMIN_PASSWORD=你的密码 ./moormail
 ```bash
 # 需要本机具备 Go 与 python3
 ./fnos/build-fpk.sh
-# 生成 moormail_1.2.2_x86_64.fpk，在 fnOS 应用中心手动安装
+# 生成 moormail_1.2.3_x86_64.fpk，在 fnOS 应用中心手动安装
 ```
 
 > fnOS 官方新版本可能要求用 `fnpack` 打包：`fnos/build-fpk.sh` 已经生成标准 `build/` 目录（manifest、cmd、app），可直接交给 `fnpack pack`。manifest 字段以你当前 fnOS SDK 文档为准，可自行微调。

@@ -856,7 +856,7 @@ func neteaseHost(host string) bool {
 // sendID 发送 RFC 2971 ID 命令，规避网易系“未发送 ID 导致 SELECT 返回空/受限”的问题。
 func sendID(c *imapc.Client) {
 	cmd := &imap.Command{Name: "ID", Arguments: []interface{}{[]interface{}{
-		"name", "moormail", "version", "1.2.2", "vendor", "moormail",
+		"name", "moormail", "version", "1.2.3", "vendor", "moormail",
 	}}}
 	_, _ = c.Execute(cmd, responses.HandlerFunc(func(resp imap.Resp) error { return nil }))
 }
